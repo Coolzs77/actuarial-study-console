@@ -177,3 +177,104 @@ npm run build
 - `npx tsx tests/verifyPracticeUI.tsx`：**93 PASSED, 0 FAILED**（含 `MathText` 标题公式、粗体混排公式、带冒号一级标题 4 项新增回归校验与 `ACTUARIAL:` 同步码往返校验）。
 - `npm run test` (`verify_suite.mjs`)：**85 PASSED, 0 FAILED**（7 节讲义与 `index.html` 全检通过，全站 `0` 原生 `<select>`，0 旧课程标识泄漏）。
 - 双端 headless Chrome (`1440×900 @1.25 DPR` + `375×812`) E2E 校验：**20 PASSED, 0 FAILED**，Console/Page Error = `0`，全套实机截图已归档至 `docs/images/`。
+
+---
+
+## 第 2 轮 [2026-12-29 18:15]：全本讲义零基础教材化重构（3,786 公式 / 144 助学卡片）、移动端网格溢出修复与二次发布
+
+### 1. 本轮需求与目标 (User Intent & Goal)
+- **原始诉求**：用户在审阅首版分章讲义后反馈“讲解偏简略、数学与概率基础薄弱时读不懂公式来源与符号含义”。首版 7 节讲义每节仅约 4–5k 字符、709 条公式，偏向复习提纲而非零基础自学讲义。
+- **本轮重构目标**：
+  1. 将全部 7 节讲义（`ch1.html`–`ch6.html`、`formula-sheet.html`）及整本 `index.html` 重写为零基础教材深度（单章 23k–50k 源字符），在每个核心概念前补充生活直觉与数学/概率速补，每个关键公式提供零跳步推导，每章提供 6–8 道分步手算例题及明确勘误避坑。
+  2. 在单节内容体积放大 4–6 倍（最长章节 `ch3.html` 达 1.50 MB、高度 `17,056px`）的前提下，保持纯矢量 `<svg>` 手写批注、`420px → 1440px` 缩放零空白尾（`< 120px`）、移动端 `375×812` 严格零横向溢出与 `0` 控制台/网络报错。
+
+---
+
+### 2. 核心技术实现与代码改动 (Implementation & Changes)
+- **7 节零基础矢量讲义与整本重编译**：
+  - [public/handbook/sections/ch1.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch1.html)（`1 / 7`，989 KB，721 KaTeX，32 助学卡片）：利息本质与时间轴、名义利率/贴现率大小链证明、利息力微积分前置、7 道手算例题与 Ch1 勘误表。
+  - [public/handbook/sections/ch2.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch2.html)（`2 / 7`，1.06 MB，511 KaTeX，22 助学卡片）：“第 5 年初 = `t=4`”时间轴法、期末/期初/延期/年付 `m` 次（解释“为何乘 `m`”）/变额年金与分期偿还对照。
+  - [public/handbook/sections/ch3.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch3.html)（`3 / 7`，1.50 MB，765 KaTeX，26 助学卡片）：随机变量、CDF/PDF、条件概率导出 `${}_t p_x`、`f_x(t)` 下标含义、生命表各列物理意义与 UDD/CFM/Balducci 三假设推导。
+  - [public/handbook/sections/ch4.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch4.html)（`4 / 7`，1.22 MB，559 KaTeX，24 助学卡片）：“趸缴”含义、i.i.d. 与经验 PMF、二倍利息力方差、分位数取对数除 `\ln v < 0` 不等号反向、两全方差协方差项、UDD `\bar{A}_x=(i/\delta)A_x` 双证法及 `R_x` 三角形求和图解。
+  - [public/handbook/sections/ch5.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch5.html)（`5 / 7`，1.33 MB，557 KaTeX，20 助学卡片）：`${}_n E_x` 积木直觉、综合支付与当期支付等价性（分部积分 + Abel 求和）、`1 = d\ddot{a}_x + A_x` 存款直觉、内联 SVG 时间轴与 `h` 次给付 UDD 推导。
+  - [public/handbook/sections/ch6.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch6.html)（`6 / 7`，818 KB，423 KaTeX，14 助学卡片）：亏损随机变量 `L = Z - PY` 单调性、方差常数消去、4 步分位数定价 SVG 图、均衡毛保费三步拆项法与带状费率 `R(b)`。
+  - [public/handbook/sections/formula-sheet.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/formula-sheet.html)（`7 / 7`，617 KB，250 KaTeX，6 助学卡片）：精算符号“头顶 + 四角定位”矢量 SVG 解剖图、六章恒等式路线图与考场选式决策树。
+  - [public/handbook/index.html](file:///e:/workspace/actuarial-study-console/public/handbook/index.html)（7.34 MB，累计 **3,786 条预渲染 KaTeX 公式**、**144 个助学卡片**）。
+- **文档与实机截图同步**：
+  - 更新 [README.md](file:///e:/workspace/actuarial-study-console/README.md) 至 `v1.1.0`，新增 [handbook_ch3_zerobase_1440.png](file:///e:/workspace/actuarial-study-console/docs/images/handbook_ch3_zerobase_1440.png)、[handbook_ch4_zerobase_1440.png](file:///e:/workspace/actuarial-study-console/docs/images/handbook_ch4_zerobase_1440.png)、[handbook_formula_zerobase_1440.png](file:///e:/workspace/actuarial-study-console/docs/images/handbook_formula_zerobase_1440.png) 并刷新 [handbook_desktop_1440.png](file:///e:/workspace/actuarial-study-console/docs/images/handbook_desktop_1440.png) 与 [handbook_mobile_375.png](file:///e:/workspace/actuarial-study-console/docs/images/handbook_mobile_375.png)。
+
+---
+
+### 3. 遇到问题、根因分析与解决方案 (Issues, RCA & Fixes)
+
+1. **`formula-sheet.html` 在移动端 `375×812` 被 CSS Grid 隐式撑宽至 `429px`**
+   - **问题现象**：Round 2 Chrome 实机 E2E 在 `375×812` 移动仿真下加载 `formula-sheet.html` 时，检测到 `window.innerWidth = 429, scrollWidth = 429`（页面被横向撑宽 54px），而 `ch3`/`ch4`/`ch5` 均严格为 `375/375`。
+   - **根本原因 (RCA)**：`formula-sheet.html` 中的 `<div class="formula-grid-2">` 网格子项 `.math-box` 未显式设置 `min-width: 0`，CSS Grid 默认按子项 `min-content`（内部未折行 `.katex-display` 宽度）分配轨道宽度，导致整个文档布局视口在移动端被撑大至 `429px`。
+   - **具体解法**：在生成器内嵌样式中补齐 `.formula-grid-2 > *, .sec-body > div, .doc-shell .formula-grid-2 > * { min-width: 0; }`、`.math-box { max-width: 100%; overflow-x: auto; }` 以及 `@media (max-width: 720px) { .formula-grid-2 { grid-template-columns: 1fr !important; } }`，同时将移动 E2E 断言收紧为 `scrollW <= 376 && innerW <= 376`。重编译并复跑 Chrome E2E 后，`formula-sheet.html` 实测恢复为严格 `375/375`。
+
+2. **独立打开静态分章页面触发 `/favicon.ico` 404 网络报错**
+   - **问题现象**：Chrome 实机独立访问 `handbook/sections/*.html` 时，`Log.entryAdded` 捕获 1 条 `404 (Not Found) /favicon.ico`。
+   - **根本原因 (RCA)**：静态讲义 HTML 模板 `<head>` 中缺少 `<link rel="icon">`，浏览器在顶层直接打开页面时自动请求根目录 `/favicon.ico`。
+   - **具体解法**：在全部 8 个生成 HTML 的 `<head>` 统一注入 `<link rel="icon" href="data:," />`，复跑 Round 2 E2E 后 `console=[]`、`page=[]` 归零。
+
+---
+
+### 4. 架构与机制演进图 (Architectural Evolution Diagram)
+
+#### 图 1：零基础五类助学模块与长文档防溢出渲染结构
+
+```mermaid
+flowchart TD
+    Sec["单节讲义源文件 (sec_ch1..ch6 / sec_formula)"] --> Build["build_handbook.mjs<br/>Node 静态编译"]
+    Build --> Katex["katex.renderToString (throwOnError: true)<br/>3,786 条公式编译期转静态 DOM"]
+    Build --> Wrap["移动端防溢出自动包装<br/>table -> .table-scroll<br/>pre / .katex-display -> overflow-x: auto<br/>.formula-grid-2 > * -> min-width: 0"]
+    Build --> Cards["5 类分色助学盒 (144 个)<br/>.story-box / .math-prep / .proof-box<br/>.example-box / .pitfall-box"]
+    Katex --> Out["sections/*.html (1/7..7/7) + index.html"]
+    Wrap --> Out
+    Cards --> Out
+```
+
+- **核心流向与节点拆解**：7 份章节源码先经构建脚本完成编译期 KaTeX 渲染与表格 `.table-scroll` 自动包裹，再注入统一样式约束（网格子项 `min-width: 0`、公式与代码横向自滚动容器、内联 `favicon` 占位）与纯矢量 `<svg class="hb-stylus-svg">` 批注层，产出可直接离线打开的 7 节独立 HTML 与整本备用页。
+- **条件决策与异常分支**：任意一条公式触发 KaTeX 语法错误即在构建期抛出异常中断产物生成；当移动端屏宽 `<= 720px` 时，双列恒等式网格自动退化为单列 `1fr`，宽表格与长公式仅在各自局部容器内横向滚动，不破坏外层 `375px` 视口。
+- **底层架构收益**：即使最长单节（`ch3.html`）增长至 `17,056px` / 765 条公式，依然保持零运行时公式解析开销、零 `<canvas>` 内存限制及移动端 `375/375` 严格贴合。
+
+#### 图 2：Round 2 长页面双端实机回归验证流水线
+
+```mermaid
+flowchart LR
+    Build["npm run test (85/85)<br/>+ npm run build (4.45s)"] --> Preview["vite preview (127.0.0.1:4173)"]
+    Preview --> Desk["Desktop 1440×900 @1.25 DPR<br/>ch1/ch3/ch4/ch5/ch6/formula-sheet<br/>420px → 1440px 缩放尾部校验 (<120px)"]
+    Desk --> Ink["ch3.html (17,056px)<br/>SVG 笔迹绘制 + 刷新持久化 + 穿透校验"]
+    Ink --> Mob["Mobile 375×812 @2 DPR<br/>ch3/ch4/ch5/formula-sheet + 外层控制台<br/>严格 scrollW <= 375 & innerW <= 375"]
+    Mob --> Gate{"Console/Page Errors == 0?"}
+    Gate -->|是 (13/13 PASS)| Deploy["npm run deploy -> gh-pages<br/>+ Live HTTP 200 校验"]
+    Gate -->|否| Fix["定位根因回传负责模块修复"]
+```
+
+- **核心流向与节点拆解**：静态断言与生产打包通过后，启动本地 `vite preview` 并由 headless Chrome 通过 CDP 依次执行桌面端六大长章节缩放留白校验、最长页 SVG 手写批注持久化校验及移动端 `375px` 严格视口宽度校验，最后统一汇总控制台与页面异常。
+- **条件决策与异常分支**：只有当全部静态断言、13 项 Round 2 实机 E2E 与 `0` 控制台报错全部满足时才允许放行部署；发现 `formula-sheet.html` `429px` 撑宽与 `favicon.ico` 404 后立即阻断发布、回传修复并全量重测。
+- **底层架构收益**：把“长讲义放量后极易复发的移动端撑宽、缩放留白与手写层失效”纳入自动化实机门禁，保证每次内容扩充都有客观 DOM 度量兜底。
+
+---
+
+### 5. 优化改进与体验打磨 (Improvements & Enhancements)
+- **内容深度量化提升**：静态预渲染 KaTeX 公式由 Round 1 的 `709` 条扩充至 **`3,786` 条**（`+434%`）；新增 **144 个零基础分色助学卡片**（39 `.story-box`、21 `.math-prep`、27 `.proof-box`、41 `.example-box`、16 `.pitfall-box`）及多幅响应式内联 SVG 教学图解。
+- **双端实机度量全部达标**：
+  - 桌面端 `1440×900 @1.25 DPR`：`ch1`（`H=17,663px`）、`ch3`（`H=17,056px`）、`ch4`（`H=13,908px`）、`ch5`（`H=12,959px`）、`ch6`（`H=10,414px`）、`formula-sheet`（`H=5,019px`）经 `420px → 1440px` 缩放后底部留白均为 **`61px`**（远低于 `120px` 上限），`0` `<canvas>`、`0` `.katex-error`、`0` 横向溢出。
+  - 移动端 `375×812`：`ch3.html`、`ch4.html`、`ch5.html`、`formula-sheet.html` 与外层控制台全部实测 `scrollW=375, innerW=375`；全会话 Console / Page / Network 报错均为 **`0`**。
+
+---
+
+### 6. 验证结果与可复现方法 (Verification & Reproduction)
+```powershell
+npx tsc --noEmit
+npm run test:data
+npx tsx tests/verifyHomeworkHierarchy.ts
+npx tsx tests/verifyPracticeUI.tsx
+npm run test
+npm run build
+```
+
+**实测结果摘要（全部通过，0 失败）**：
+- 静态与 SSR 校验：`npx tsc --noEmit`（0 errors）、`verifyData.ts`（**89/89**）、`verifyHomeworkHierarchy.ts`（**10/10**）、`verifyPracticeUI.tsx`（**93/93**）、`verify_suite.mjs`（**85/85**）、`vite build`（`4.45s`，0 errors）。
+- Round 2 双端 Chrome 实机 E2E（`browser_qa_r2.py`）：**13 PASSED, 0 FAILED**（`ch1`–`ch6` & `formula-sheet` 全检通过，`ch3.html` SVG 笔迹绘制+刷新持久化+点击穿透通过，`375×812` 全员 `375/375`，0 控制台/页面报错）。
