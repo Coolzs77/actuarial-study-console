@@ -278,3 +278,89 @@ npm run build
 **实测结果摘要（全部通过，0 失败）**：
 - 静态与 SSR 校验：`npx tsc --noEmit`（0 errors）、`verifyData.ts`（**89/89**）、`verifyHomeworkHierarchy.ts`（**10/10**）、`verifyPracticeUI.tsx`（**93/93**）、`verify_suite.mjs`（**85/85**）、`vite build`（`4.45s`，0 errors）。
 - Round 2 双端 Chrome 实机 E2E（`browser_qa_r2.py`）：**13 PASSED, 0 FAILED**（`ch1`–`ch6` & `formula-sheet` 全检通过，`ch3.html` SVG 笔迹绘制+刷新持久化+点击穿透通过，`375×812` 全员 `375/375`，0 控制台/页面报错）。
+
+---
+
+## 第 3 轮 [2026-12-29 19:20]：讲义严格对齐《复习第一至六章.ppt》官方大纲与去比喻精简重构（v1.2.0）
+
+### 1. 本轮需求与目标 (User Intent & Goal)
+- **原始诉求**：用户审阅 `v1.1.0` 讲义后给出明确反馈：“是否按官方复习大纲编写？感觉大纲有所自由发挥，当前篇幅偏长且不需要生活比喻。”
+- **重构目标**：
+  1. **100% 对齐官方复习大纲**：全部 6 章小节结构严格对应 `复习第一至六章.ppt`（P1–P136），删除全部大纲外拓展（如 72 法则、价值方程单列、分期偿还表与偿债基金、选择与终极生命表、递归方程、100 人 CLT 偿付能力、分位数定价长篇展开）。
+  2. **彻底清除比喻与故事**：全站讲义 `0` 个 `.story-box`，保留形式化数学前置（`.math-prep`）、零跳步代数/微积分推导（`.proof-box`）、每章 2–4 道课件原例（`.example-box`）与勘误/符号规范（`.pitfall-box`）。
+  3. **篇幅瘦身至约 `v1.1.0` 的 1/3**：单章控制在 11.8k–14.6k 源字符（附录 8.5k），并同步更新静态与实机 E2E 门禁及 GitHub Pages 线上站点。
+
+---
+
+### 2. 核心技术实现与代码改动 (Implementation & Changes)
+- **7 节讲义与整本大纲精编重编译**：
+  - [public/handbook/sections/ch1.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch1.html)（`1 / 7`，421 KB，`11,840` 源字符，215 KaTeX，严格对应 P1–P9 六节，0 `story-box`）。
+  - [public/handbook/sections/ch2.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch2.html)（`2 / 7`，569 KB，`14,039` 源字符，203 KaTeX，严格对应 P10–P35 六节，0 `story-box`）。
+  - [public/handbook/sections/ch3.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch3.html)（`3 / 7`，635 KB，`14,345` 源字符，268 KaTeX，严格 4 节 `sec3_1`–`sec3_4`，0 `story-box`）。
+  - [public/handbook/sections/ch4.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch4.html)（`4 / 7`，639 KB，`14,597` 源字符，225 KaTeX，严格 4 节 `sec4_1`–`sec4_4`，0 `story-box`）。
+  - [public/handbook/sections/ch5.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch5.html)（`5 / 7`，634 KB，`13,323` 源字符，175 KaTeX，严格 4 节 `sec5_1`–`sec5_4`，0 `story-box`）。
+  - [public/handbook/sections/ch6.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch6.html)（`6 / 7`，511 KB，`12,322` 源字符，186 KaTeX，严格 4 节 `sec6_1`–`sec6_4`，0 `story-box`）。
+  - [public/handbook/sections/formula-sheet.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/formula-sheet.html)（`7 / 7`，405 KB，`8,505` 源字符，127 KaTeX，纯速查表格，0 `story-box`）。
+  - [public/handbook/index.html](file:///e:/workspace/actuarial-study-console/public/handbook/index.html)（3.61 MB，累计 **1,399 条预渲染 KaTeX 公式**，`0` `story-box`，封面元数据与大纲同步）。
+- **门禁与文档更新**：
+  - [verify_suite.mjs](file:///e:/workspace/actuarial-study-console/verify_suite.mjs)：在 7 节讲义与 `index.html` 静态审计中新增 `0 story-box` 强制断言。
+  - [README.md](file:///e:/workspace/actuarial-study-console/README.md)：升级至 `v1.2.0`，同步精编讲义规模、实机截图与变更日志。
+
+---
+
+### 3. 遇到问题、根因分析与解决方案 (Issues, RCA & Fixes)
+- **内容定位偏差复盘**：
+  - **问题现象**：`v1.1.0` 为降低理解门槛引入 39 处生活比喻（`.story-box`）与 6 项复习 PPT 之外的补充小节，导致单章高度达 `17,663px`、整本 `7.34 MB`，偏离考前按大纲快速复盘的诉求。
+  - **根本原因 (RCA)**：未将教师 `复习第一至六章.ppt` 逐页目录作为唯一硬约束，允许章节作者在教学完整性与复习聚焦度之间偏向教科书式发散。
+  - **具体解法**：以提取出的 136 页 `review1_6_outline.txt` 逐页索引为唯一结构基准重写 7 份章节源码，并在 `verify_suite.mjs` 与 Chrome E2E 中固化 `story-box === 0` 检查，使整本讲义体积从 `7.34 MB` 降至 `3.61 MB`（`-50.8%`）、单章高度从 `17k px` 降至 `4k–5k px`。
+
+---
+
+### 4. 架构与机制演进图 (Architectural Evolution Diagram)
+
+#### 图 1：《复习第一至六章.ppt》136 页官方大纲到 7 节讲义的严格映射
+
+```mermaid
+flowchart LR
+    PPT["复习第一至六章.ppt<br/>(136 页官方大纲)"] --> C1["ch1.html (P1–P9)<br/>6 节 · 215 公式"]
+    PPT --> C2["ch2.html (P10–P35)<br/>6 节 · 203 公式"]
+    PPT --> C3["ch3.html (P36–P66)<br/>4 节 · 268 公式"]
+    PPT --> C4["ch4.html (P67–P94 + 换算)<br/>4 节 · 225 公式"]
+    PPT --> C5["ch5.html (P95–P119 + h次)<br/>4 节 · 175 公式"]
+    PPT --> C6["ch6.html (P120–P136 + 半连/m次)<br/>4 节 · 186 公式"]
+    C1 & C2 & C3 & C4 & C5 & C6 --> F["formula-sheet.html (7/7)<br/>纯表格速查 · 127 公式"]
+```
+
+- **核心流向与节点拆解**：所有章节小节均一一回溯至 `复习第一至六章.ppt` 的页码区间，Ch3–Ch6 统一收敛为 4 节清晰结构，附录回归纯表格速查（`symbols`、`commutation`、`identities`）。
+- **条件决策与异常分支**：删除任何不在大纲范围内的延伸专题和生活类比，仅保留直接服务于公式推导的 `.math-prep`、零跳步 `.proof-box`、课件原例 `.example-box` 与勘误 `.pitfall-box`。
+- **底层架构收益**：既保留零跳步推导的可读性，又使复习路径与教师考试复习课件 100% 重合，大幅缩短考前定位时间。
+
+#### 图 2：Round 3 (`v1.2.0`) 自动化防回归门禁与部署链路
+
+```mermaid
+flowchart LR
+    Check1["verify_suite.mjs (85/85)<br/>强制 0 story-box / 0 canvas / 0 katex-error"] --> Build["vite build (6.97s)"]
+    Build --> E2E["Chrome 双端 E2E (13/13)<br/>1440px 留白 61px + 375px 严格 375/375<br/>+ ch3 SVG 笔迹持久化 + 0 story-box"]
+    E2E --> Deploy["npm run deploy -> gh-pages<br/>+ 线上 HTTP 200 & 0 story-box 核验"]
+```
+
+- **核心流向与节点拆解**：静态测试先拦住 `story-box` 回归、KaTeX 报错与超纲词条，随后经真实双端 Chrome 复测页面高度、缩放尾部留白、移动端 375px 贴合度与 SVG 笔迹持久化，最终自动推送并校验线上内容。
+- **条件决策与异常分支**：任一章节在桌面或移动端触发溢出、`story-box > 0` 或控制台报错即非零退出阻断上线。
+- **底层架构收益**：确保后续任意内容微调都不会破坏大纲约束与双端布局稳定性。
+
+---
+
+### 5. 优化改进与体验打磨 (Improvements & Enhancements)
+- **体积与阅读效率显著提升**：整本 `index.html` 从 `7.34 MB` 精简至 `3.61 MB`（`-50.8%`）；各章桌面端高度收敛至 `ch1 4,583px`、`ch3 5,045px`、`ch4 4,259px`、`ch5 4,345px`、`ch6 3,986px`、`formula-sheet 2,640px`。
+- **双端零回归**：6 章 + 附录经 `420px → 1440px` 缩放后底部留白全部保持 `61px`（`< 120px`）；移动端 `375×812` 全员严格 `scrollW=375, innerW=375`；全会话 Console / Page / Network 报错均为 `0`。
+
+---
+
+### 6. 验证结果与可复现方法 (Verification & Reproduction)
+```powershell
+npm run test
+npm run build
+```
+- `verify_suite.mjs`：**85 PASSED, 0 FAILED**（含 7 节讲义与 `index.html` 的 `0 story-box` 检查）。
+- `vite build`：`6.97s`，0 errors。
+- 双端实机 Chrome E2E（`browser_qa_r2.py`）：**13 PASSED, 0 FAILED**（全部章节 `story=0`、`tail=61px`、移动端 `375/375`、Console/Page Error = `0`）。

@@ -97,6 +97,7 @@ async function runTests() {
   for (const f of sectionFiles) {
     const html = fs.readFileSync(path.join(sectionsDir, f), 'utf-8');
     if (html.includes('<span class="katex-error"')) sectionErrors.push(`${f}: katex-error`);
+    if (html.includes('story-box')) sectionErrors.push(`${f}: contains forbidden story-box`);
     if (html.includes('QuestionNoteModal')) sectionErrors.push(`${f}: QuestionNoteModal`);
     if (/<canvas|createElement\(['"]canvas['"]\)/.test(html)) sectionErrors.push(`${f}: contains <canvas>`);
     if (/\.style\.height\s*=.*scrollHeight|canvas\.style\.height/.test(html)) sectionErrors.push(`${f}: locks inline height`);
@@ -108,7 +109,7 @@ async function runTests() {
   }
   assert(
     sectionErrors.length === 0,
-    `All 7 handbook sections pass SVG stylus, 0 <canvas>, 0 katex-error, 0 CDN, 1/7..7/7 pages, 0 out-of-scope (${sectionErrors.join('; ')})`
+    `All 7 handbook sections pass SVG stylus, 0 <canvas>, 0 katex-error, 0 story-box, 0 CDN, 1/7..7/7 pages, 0 out-of-scope (${sectionErrors.join('; ')})`
   );
 
   const indexHandbookPath = path.join(ROOT_DIR, 'public/handbook/index.html');
@@ -116,10 +117,11 @@ async function runTests() {
     const indexHb = fs.readFileSync(indexHandbookPath, 'utf-8');
     assert(
       !indexHb.includes('<span class="katex-error"') &&
+        !indexHb.includes('story-box') &&
         !/<canvas|createElement\(['"]canvas['"]\)/.test(indexHb) &&
         !cdnPattern.test(indexHb) &&
         !forbiddenScopePattern.test(indexHb),
-      'public/handbook/index.html has 0 katex-error, 0 <canvas>, 0 CDN, and 0 out-of-scope content'
+      'public/handbook/index.html has 0 katex-error, 0 story-box, 0 <canvas>, 0 CDN, and 0 out-of-scope content'
     );
   }
 
