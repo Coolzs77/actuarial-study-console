@@ -451,3 +451,74 @@ npm run build
 - `verify_suite.mjs`：**86 PASSED, 0 FAILED**（含 `v1.3.0` 零旧盒、Ch4 零换算函数、10/10 `hl-*` 类覆盖与 0 重复 ID 断言）。
 - `vite build`：`5.13s`，0 errors。
 - 双端实机 Chrome E2E（`browser_qa_r4.py`）：**15 PASSED, 0 FAILED**（Console/Page Error = `0`）。
+
+
+## 第 5 轮 [2026-12-29 21:38]：全六章讲义补齐零基础“先讲后表+简短比喻+符号拆解”并修正两全险 KaTeX 角标渲染（v1.4.0）
+
+### 1. 本轮需求与目标 (User Intent & Goal)
+- 用户反馈第四章等章节**「光弄个表格又看不懂，简短的讲解是需要有的，不能光一个表格总结，需要一些比喻来引入理解，也不要太长，现在的偏精简离零基础很远」**，并附上了第四章 §4.3 汇总表截图。
+- 截图同时暴露出一个关键 KaTeX 渲染 bug：`n` 年期两全保险被渲染成 `A^1_{x:\overline{n}|} + A^1_{x:\overline{n}|}`（两项看起来一模一样）。
+- 本轮目标：
+  1. 对第 1–6 章全部核心表格与抽象概念统一执行 **「简短生活比喻（1–3 句）→ 人话拆解与角标解读 → 三线汇总表」** 的平衡写法（保留 Style 1 留白，不恢复旧式堆叠彩框）；
+  2. 全局修复定期寿险与纯生存险的 KaTeX 角标写法（`\overset{1}{x}` vs `\overset{1}{\overline{n}|}`）；
+  3. 同步更新 `/course-study-console` 技能中的零基础平衡守则；
+  4. 重编译、通过自动化门禁与真机双视口 Chrome 阅图校验、更新文档并重新部署上线。
+
+### 2. 核心技术实现与代码改动 (Implementation & Changes)
+- **复制并升级讲义源文件**（`actuarial_hb/*.mjs`）：
+  - **Ch1**：补充存钱罐累积函数比喻、年底结账 vs 预先扣息（`i` vs `d`）比喻、折现因子人话解释、四种计息方式 4 条短分点、名义利率按月复利与连续利息力比喻、不同年份货币结算日比喻。
+  - **Ch2**：补充月底房贷 vs 月初房租（期末/期初付）比喻、现值/终值人话含义、延期与永续年金比喻、年付 `m` 次与水龙头连续滴水比喻、等差拆分“底薪+阶梯”比喻。
+  - **Ch3**：补充蜡烛余寿比喻（`X, F(x), S(x), T(x), K(x)`）、概率角标速读口诀与具体年龄示例（`${}_{5|2}q_{30}$`）、死亡效力“瞬时车速”比喻、4 大参数模型短句概括、10 万人年度点名册比喻（生命表要素）、体检新车选择期比喻及分数年龄三假设短分点。
+  - **Ch4（重点重构，零换算函数）**：新增“造公式三步法”与“头顶 1 谁先发生”角标口诀；§4.2 六种连续险种逐条先讲人话+场景（租房式/买断式/等待期/反着赌/生死两保）再列汇总表；§4.3 手把手拆解 `Σ v^{k+1} {}_k p_x q_{x+k}` 每一项（`k=0..n-1`、`v^{k+1}`、`{}_k p_x q_{x+k}`），逐一解释 6 个离散险种由来（含 `(IA)_x` 与 `(DA)` 从 `k=1` 起数的检验法），再放修复角标后的汇总表。
+  - **Ch5（保留换算函数）**：补充退休金 vs 房贷对比、双重打折系数 `{}_n E_x`、综合/当期支付分组点名比喻、连续年金“切时间段”引导、速查累加账本（`D_x, N_x, S_x`）及月发退休金近似折算引入。
+  - **Ch6（保留换算函数）**：补充全款买房 vs 按揭月供比喻、完全连续/完全离散/半连续命名逻辑、分子看险种分母看缴费期口诀、按月缴费贵两原因及外卖打包配送费（固定保单费 `c` 摊薄）比喻。
+- **全局修复两全险角标**：在 `sec_ch4.mjs`、`sec_ch5.mjs`、`sec_ch6.mjs` 与 `sec_formula.mjs` 中将 `A_{x:\overline{n}|}^{\;1}` / `A_{x:\overline{n}|}^{\;\;1}` / `P_{x:\overline{n}|}^{\;1}` / `P_{x:\overline{n}|}^{\;\;1}` 全部改为 **`A_{\overset{1}{x}:\overline{n}|}`** 与 **`A_{x:\overset{1}{\overline{n}|}}`**（具体年龄例题如 `30:10`、`35:5`、`25:40` 同步修复）。
+- **十色图例网格与技能规范**：
+  - `build_handbook.mjs` 中 `.hl-legend-grid` 改为 `repeat(2, minmax(0, 1fr))`（2×5 对称无孤行）。
+  - 更新 [handbook-style1-spec.md](file:///C:/Users/86166/.gemini/config/skills/course-study-console/references/handbook-style1-spec.md)，新增第 6 节「先讲后表 + 克制比喻 + 符号拆解」规则与 KaTeX `\overset` 角标警示。
+- **文档更新**：更新 [README.md](file:///e:/workspace/actuarial-study-console/README.md)（`v1.4.0` 徽标、1,500 公式统计、新增 4 张截图及更新日志）。
+
+### 3. 遇到问题、根因分析与解决方案 (Issues, RCA & Fixes)
+- **问题 1：用户截图中两全保险公式显示为 `A^1_{x:\overline{n}|} + A^1_{x:\overline{n}|}`**
+  - **RCA**：原 LaTeX 使用 `A_{x:\overline{n}|}^{\;1}` 与 `A_{x:\overline{n}|}^{\;\;1}` 试图通过空格偏移区分右上标，但 KaTeX 渲染时将上标统一挂在 `A` 的右上方，导致定期寿险与纯生存险肉眼完全相同。
+  - **解法**：改用 `\overset{1}{x}` 将 `1` 精准置顶在 `x` 正上方（死先发生），用 `\overset{1}{\overline{n}|}` 将 `1` 精准置顶在 `\overline{n}|` 正上方（活满先发生）。经 Chrome 实机截图确认二者泾渭分明。
+- **问题 2：编辑 `sec_ch4.mjs` 时两处 `\(\overline{n}|` 误输反引号 `` ` ``**
+  - **RCA**：手工输入 LaTeX 分隔符时混入 Markdown 反引号。
+  - **解法**：在构建前自检并立即修正为 `\(\overline{n}|\)`，随后 `build_handbook.mjs` 全量 1,500 条公式 `throwOnError: true` 一次通过。
+
+### 4. 架构与机制演进图 (Architectural Evolution Diagram)
+
+```mermaid
+flowchart LR
+    M["1. 简短生活比喻<br/>(.intuition-note, 1–3 句)"] --> E["2. 人话拆解与角标解读<br/>(短段/分点，讲清由来与边界)"]
+    E --> T["3. 三线速查汇总表<br/>(.table-wrap > .spec-table)"]
+    T --> Ex["4. 章末例题精讲<br/>(.examples-section)"]
+```
+
+**机制解析**：把原本“直接甩表格”的压缩结构还原为符合零基础认知顺序的四段式节奏：先建直觉，再拆符号与求和下标，最后用三线表收口作复习速查，章末集中演练例题，兼顾易读性与考试检索效率。
+
+```mermaid
+flowchart LR
+    Old1["旧: A_{x:\\overline{n}|}^{\\;1}<br/>(KaTeX 均挂在 A 右上)"] -.->|肉眼混淆| Dup["A^1 + A^1"]
+    New1["新: A_{\\overset{1}{x}:\\overline{n}|}"] --> Term["1 顶在 x 正上方<br/>(n 年内先死才赔)"]
+    New2["新: A_{x:\\overset{1}{\\overline{n}|}}"] --> Endow["1 顶在 n̅| 正上方<br/>(先活满 n 年才赔)"]
+```
+
+**机制解析**：通过 `\overset` 把优先级数字绑定在具体符号（年龄 `x` 或年限 `\overline{n}|`）之上，彻底消除 KaTeX 中用空格微调上标导致的信息丢失问题。
+
+### 5. 优化改进与体验打磨 (Improvements & Enhancements)
+- 全书编译公式由 `1,291` 增至 **`1,500` 条**（`91` 块级 + `1,409` 行内），10 类语义高亮全部均衡命中（`hl-bg-blue: 93`, `hl-bg-purple: 69`, `hl-fg-teal: 61`, `hl-fg-blue: 45`, `hl-fg-green: 44`, `hl-bg-red: 41`, `hl-fg-magenta: 35`, `hl-bg-yellow: 28`, `hl-fg-orange: 28`, `hl-bg-green: 12`）。
+- 严格保留原有红线：第 4 章 `0` 换算函数，全书 `0` MATLAB/实验/第 7–10 章内容，`0` 旧版 5 类盒式卡片。
+
+### 6. 验证结果与可复现方法 (Verification & Reproduction)
+```powershell
+node "C:\Users\86166\.gemini\antigravity\brain\0ce36a4f-2c51-453d-a433-a55f753bd4aa\scratch\actuarial_hb\build_handbook.mjs"
+Set-Location "e:\workspace\actuarial-study-console"
+npx tsc --noEmit
+.\node_modules\.bin\tsx.cmd tests\verifyData.ts
+node verify_suite.mjs
+npm run build
+```
+- `build_handbook.mjs`：PASS（7 节 + `index.html` 2,932,793 bytes，1,500 条公式，0 error）
+- `tsc --noEmit` / `verifyData.ts` / `verify_suite.mjs` / `npm run build`：全部 PASS（exit 0，`vite build` 5.28s）
+- 真实无头 Chrome 双视口 E2E（桌面 `1440×900` + CDP 真手机 `375×812`）：全 7 节 `katexErr=0`、`canvases=0`、`legacy=0`；手机端 `ch4`/`ch5`/`ch6` 均为 `scrollW=375 === innerW=375`；两端控制台 SEVERE 报错均为 `[]`；已人工阅图确认 `ch4-sec4_3-zerobase.png`、`ch4-sec4_3-table-fixed.png`、`ch3-sec3_1-zerobase.png`、`mobile-ch4-table-fixed.png`。
