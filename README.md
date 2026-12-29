@@ -1,6 +1,6 @@
 # 《保险精算学》期末复习控制台与分章矢量讲义
 
-![Version](https://img.shields.io/badge/version-1.2.0-2563eb)
+![Version](https://img.shields.io/badge/version-1.3.0-2563eb)
 ![Updated](https://img.shields.io/badge/updated-2026--12--29-059669)
 ![Stack](https://img.shields.io/badge/React_18-Vite_6_%2B_TypeScript_%2B_KaTeX-0f766e)
 ![License](https://img.shields.io/badge/license-Private_Study-64748b)
@@ -22,7 +22,7 @@
 | **平时作业本** | 12 题（每章 2 道示范题） | 从第 1–6 章课堂例题与老师题库精选 12 道代表性计算与证明题（`2/2/2/2/2/2`），覆盖变利息力积分、复合利率等价、生命表函数推演、趸缴纯保费方差、生存年金恒等式与均衡毛保费；附 Markdown 三线表与纯净手写批注 |
 | **六大题型专项** | 119 题 | 名词解释 24、填空题 24、单选题 36、计算题 20、证明/简答 10、综合分析 5（不含多选题空页签）；100% 标注 **`历年真题 / 老师题库 / 老师案例 / 教材核心`** 来源筛选，支持**「单题 / 整卷」视图切换**、**防剧透「考场模式」**、L4 单行卡片顶栏（答题与重做 `0px` 题干位移）与错题次数累计持久化 |
 | **100 分期末模考** | 32 题 / 120 分钟 | 严格按 `名词解释 5×3(15) + 单选 10×1(10) + 填空 10×1(10) + 计算 2×10(20) + 证明与简答 4(6+6+6+7=25) + 综合分析 1×20(20) = 100 分` 组卷；顶部提供「返回模考封面」（暂存草稿 / 放弃重置）与左上角 Logo 返回首页，全站 `0` 原生 `<select>` |
-| **全本讲义（第 5 模式）** | 7 节紧扣复习大纲的零比喻精编 HTML（1,399 公式） | 严格对照《复习第一至六章.ppt》136 页大纲编排 `ch1.html`–`ch6.html` 与 `formula-sheet.html`（页码 `1 / 7`–`7 / 7`），删除所有生活比喻与超纲拓展（`0` 个 `story-box`），以纯数学推导与精简结构呈现（7 处数学前置、20 处零跳步推导、19 道课件经典例题、7 处勘误与符号规范）；1,399 条公式构建期经 `katex.renderToString(..., { throwOnError: true })` 静态预渲染且内置本地 KaTeX 字体（零 CDN）；采用纯矢量 `<svg class="hb-stylus-svg">` 批注层（`0` `<canvas>`） |
+| **全本讲义（第 5 模式）** | 7 节 Style 1 纸感精排版 HTML（1,291 公式 · 十色语义高亮） | 严格对照第 1–6 章各章独立课件与每周课次编排 `ch1.html`–`ch6.html` 与 `formula-sheet.html`（页码 `1 / 7`–`7 / 7`），采用「计量精粹·舒展纸感版 + 10 色语义高亮法则」，每章严格分离「第一部分·正文精讲」与「第二部分·本章例题精讲」，支持折叠式十色图例、克制 1–2 句直觉注、零跳步展开推导与夜间/纸张主题实时联动；**第 4 章严格不含换算函数**（第 5、6 章与附录完整保留换算函数）；1,291 条公式构建期经 `katex.renderToString(..., { throwOnError: true })` 静态预渲染且内置本地 KaTeX 字体（零 CDN）；采用纯矢量 `<svg class="hb-stylus-svg">` 批注层（`0` `<canvas>`） |
 | **手写批注与进度同步** | 全题卡 + 全 7 节讲义 | 题卡采用被动贴合 `StylusOverlay`，讲义采用纯矢量 `<svg>` 覆层，支持细/中画笔、荧光高亮、橡皮擦、5 色墨水、撤销与清空，按 `actuarial_stylus_v1:*` 仅存本机 `localStorage`；学习进度支持 `ACTUARIAL:` 离线同步码、移动端扫码直达链接与 `dweet.cc` 云端同步 |
 
 ---
@@ -41,13 +41,17 @@
 | :---: | :---: |
 | ![期末模考桌面视图](docs/images/mock_exam_1440.png) | ![全本讲义SVG批注视图](docs/images/handbook_desktop_1440.png) |
 
-| 全本讲义第三章（紧扣大纲 4 节 + 纯数学前置与推导） | 全本讲义附录 `7 / 7`（纯表格精算符号、换算函数与恒等式速查） |
+| 全本讲义第四章 Style 1（十色语义高亮 + 零换算函数 + 正文/例题分离） | 全本讲义第四章夜间模式（`HANDBOOK_THEME_SYNC` 深色纸感与高亮联动） |
 | :---: | :---: |
-| ![全本讲义第三章大纲精编视图](docs/images/handbook_ch3_zerobase_1440.png) | ![全本讲义附录速查表视图](docs/images/handbook_formula_zerobase_1440.png) |
+| ![全本讲义第四章Style1视图](docs/images/handbook_ch4_style1_1440.png) | ![全本讲义第四章夜间模式视图](docs/images/handbook_ch4_dark_1440.png) |
 
-| 移动端 `375×812` 题型专项（T2 单行横滑页签 + 零横向溢出） | 移动端 `375×812` 全本讲义第三章（SVG 笔迹等比缩放 + `375/375` 零溢出） |
+| 全本讲义附录 `7 / 7`（Style 1 国际精算符号与换算函数速查） | 移动端 `375×812` 全本讲义第四章（Style 1 十色高亮 + `375/375` 零溢出） |
 | :---: | :---: |
-| ![移动端题型专项375px](docs/images/practice_mobile_375.png) | ![移动端全本讲义375px](docs/images/handbook_mobile_375.png) |
+| ![全本讲义附录Style1视图](docs/images/handbook_formula_style1_1440.png) | ![移动端全本讲义375px](docs/images/handbook_mobile_375.png) |
+
+| 移动端 `375×812` 题型专项（T2 单行横滑页签 + 零横向溢出） | 全本讲义第三章 Style 1（寿命分布与生命表构造） |
+| :---: | :---: |
+| ![移动端题型专项375px](docs/images/practice_mobile_375.png) | ![全本讲义第三章Style1视图](docs/images/handbook_ch3_style1_1440.png) |
 
 ---
 
@@ -56,7 +60,7 @@
 ```mermaid
 flowchart LR
     Src["课程原始资料<br/>第 1–6 章教师课件 PDF<br/>+ 复习课课件 + 第 1–6 章题库<br/>（严格剔除第 7–10 章与实验）"] --> Data["单一数据源 src/data/*<br/>36 速记 / 12 作业 / 119 专项 / 100 分模考<br/>（1,684 条 KaTeX 校验通过）"]
-    Src --> Handbook["7 节大纲精编分章 HTML + 整本备用<br/>1,399 条构建期静态预渲染 KaTeX 公式<br/>（零比喻纯数学推导 + 零 CDN + 纯 SVG 批注层）"]
+    Src --> Handbook["7 节 Style 1 分章 HTML + 整本备用<br/>1,291 条构建期静态预渲染 KaTeX 公式<br/>（十色语义高亮 + 正文/例题分离 + 夜间/纸张同步 + 纯 SVG 批注）"]
 
     Data --> Web["React 18 + Vite 6 + TypeScript + KaTeX<br/>Scheme-1 控件 + StylusOverlay + Portal SyncModal"]
     Data --> Export["scripts/export_review_md.ts<br/>docs/保险精算学_期末复习全书汇总.md"]
@@ -107,6 +111,7 @@ npm run deploy
 
 | 版本 | 日期 | 变更摘要 |
 | :--- | :--- | :--- |
+| `v1.3.0` | 2026-12-29 | 全本讲义 7 节（`ch1.html`–`ch6.html` 与 `formula-sheet.html`）及整本 `index.html` 全面升级为 **Style 1（计量精粹·舒展纸感版 + 十色语义高亮法则）**：按第 1–6 章各章独立课件重构目录，每章严格拆分「第一部分·正文精讲」与「第二部分·本章例题精讲」（`#examples`，整本模式自动去重为 `examples_ch1`–`examples_ch6`），清除全部旧版盒式卡片（`0` `.story-box`/`.math-prep`/`.proof-box`/`.example-box`/`.pitfall-box`）；全量落地 10 色语义高亮（5 底色 + 5 前景色）与折叠式图例，适配 7 套纸张/字体主题与夜间深色模式实时同步；严格保证第 4 章不含换算函数、第 5/6 章与附录完整保留换算函数；经 `verify_suite.mjs`（86/86）与双端实机 Chrome E2E（15/15，含夜间模式联动、SVG 笔迹持久化、`420px → 1440px` 尾部 `105px < 120px` 及全章移动端 `375/375` 零溢出）验收后上线。 |
 | `v1.2.0` | 2026-12-29 | 按《复习第一至六章.ppt》136 页官方复习大纲全面精简重构 7 节讲义与整本 `index.html`：彻底删除全部生活比喻、故事卡片（`0` `.story-box`）及大纲外拓展（72 法则、分期偿还/偿债基金、选择与终极生命表、递归方程、100 人 CLT、分位数定价展开），单章篇幅压缩至约 11.8k–14.6k 源字符（附录 8.5k），保留 1,399 条静态预渲染 KaTeX 公式、7 处形式化数学前置、20 处零跳步推导、19 道课件原例与 7 处勘误表；在 `verify_suite.mjs` 与 Chrome E2E 中新增 `0 story-box` 自动化红线，双端实机 13/13 通过并重新部署上线。 |
 | `v1.1.0` | 2026-12-29 | 将全本讲义 7 节（`ch1.html`–`ch6.html` 与 `formula-sheet.html`）及整本 `index.html` 全面重写为零基础教材版：静态预渲染公式由 709 条扩充至 **3,786 条**（317 块级 + 3,469 行内），新增 **144 个分色助学卡片**（39 生活直觉、21 数学/概率速补、27 零跳步推导、41 手算例题、16 避坑与勘误）及 Ch5/Ch6/附录响应式内联 SVG 图解；补齐移动端表格 `.table-scroll` 包装、`.formula-grid-2` 网格 `min-width: 0` 防撑宽约束与内联 `favicon` 占位，经双端实机 Chrome 验收（`ch1`–`ch6` 与附录 `420px → 1440px` 尾部留白均为 `61px`，移动端全部严格 `375/375` 零溢出，0 控制台错误）。 |
 | `v1.0.0` | 2026-12-29 | 首个完整版本发布：完成《保险精算学》第 1–6 章 36 张全书速记（206 考点、180 词核心词表）、12 道章节精选作业、119 道六大题型专项题库（100% 来源分类与标签、单题/整卷切换、防剧透考场模式）、100 分全真模考引擎（顶部返回模考封面、全站 `0` 原生 `<select>`）、7 节零 CDN 分章矢量讲义与整本备用（709 条预渲染 KaTeX 公式、纯矢量 `<svg>` 手写批注层）、单文件 Markdown 全书导出（182 KB）、自动化测试套件（277 项静态/SSR 断言 + 20 项双端实机浏览器 E2E 校验）及 GitHub Pages 部署。 |

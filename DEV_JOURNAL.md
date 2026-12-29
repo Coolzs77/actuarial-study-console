@@ -364,3 +364,90 @@ npm run build
 - `verify_suite.mjs`：**85 PASSED, 0 FAILED**（含 7 节讲义与 `index.html` 的 `0 story-box` 检查）。
 - `vite build`：`6.97s`，0 errors。
 - 双端实机 Chrome E2E（`browser_qa_r2.py`）：**13 PASSED, 0 FAILED**（全部章节 `story=0`、`tail=61px`、移动端 `375/375`、Console/Page Error = `0`）。
+
+---
+
+## 第 4 轮 [2026-12-29 20:35]：全本讲义升级 Style 1（舒展纸感版 + 十色语义高亮法则、正文/例题严格分离与第 4 章零换算函数，v1.3.0）
+
+### 1. 本轮需求与目标 (User Intent & Goal)
+- **原始诉求**：用户审定 **Style 1（计量精粹·舒展纸感版 + 10 色语义高亮法则）** 视觉风格，并明确本轮内容规则：
+  1. 以各章独立课件（`ch1.pdf`–`ch6.pdf`）与每周课堂进度为基准编排目录；
+  2. 全量启用 Style 1 语义排版组件（`.chapter-header`、折叠 `.hl-legend`、`.formula-card`、`.derivation`、克制 1–2 句 `.intuition-note`、`.errata-note`），彻底清除旧版 5 类盒式卡片（`.story-box`/`.math-prep`/`.proof-box`/`.example-box`/`.pitfall-box`）；
+  3. 第 1–6 章严格实行**正文与例题分离**（「第一部分·正文精讲」不含任何例题，章末统一为「第二部分·本章例题精讲」`#examples`）；
+  4. **第 4 章严格不含换算函数**（`换算函数`/`D_x`/`C_x`/`M_x`/`R_x`/`N_x`/`S_x`），第 5、6 章与附录按课堂授课完整保留换算函数；
+  5. 完整兼容控制台 7 套纸张/字体主题、动态字号、夜间模式（含 10 色语义高亮深色对比度适配）与纯 SVG 手写批注层。
+
+---
+
+### 2. 核心技术实现与代码改动 (Implementation & Changes)
+- **7 节 Style 1 分章讲义与整本 `index.html` 重编译**：
+  - [public/handbook/sections/ch1.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch1.html)（`1 / 7`，297 KB，149 KaTeX，10/10 `hl-*`，`sec1_1`–`sec1_2` + `#examples` 4 题）。
+  - [public/handbook/sections/ch2.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch2.html)（`2 / 7`，389 KB，136 KaTeX，`sec2_1`–`sec2_4` + `#examples` 4 题）。
+  - [public/handbook/sections/ch3.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch3.html)（`3 / 7`，528 KB，249 KaTeX，10/10 `hl-*`，`sec3_1`–`sec3_3` 含选择与终极生命表 + `#examples` 4 题）。
+  - [public/handbook/sections/ch4.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch4.html)（`4 / 7`，526 KB，241 KaTeX，10/10 `hl-*`，`sec4_1`–`sec4_4` + `#examples` 4 题，**0 换算函数**）。
+  - [public/handbook/sections/ch5.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch5.html)（`5 / 7`，556 KB，201 KaTeX，`sec5_1`–`sec5_4` 保留 `D_x, N_x, S_x` + `#examples` 4 题）。
+  - [public/handbook/sections/ch6.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch6.html)（`6 / 7`，398 KB，194 KaTeX，`sec6_1`–`sec6_4` 保留 `D_x, C_x, M_x, R_x, N_x` + `#examples` 4 题）。
+  - [public/handbook/sections/formula-sheet.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/formula-sheet.html)（`7 / 7`，331 KB，121 KaTeX，10/10 `hl-*`，`symbols` / `commutation` / `identities`）。
+  - [public/handbook/index.html](file:///e:/workspace/actuarial-study-console/public/handbook/index.html)（2.75 MB，1,291 条静态 KaTeX，整本自动将 `#examples` 消歧为 `examples_ch1`–`examples_ch6`，0 重复 ID）。
+- **自动化 QA 与文档更新**：
+  - [verify_suite.mjs](file:///e:/workspace/actuarial-study-console/verify_suite.mjs)：新增 `v1.3.0` 专项断言（0 旧版 5 类盒式类、0 第 4 章换算函数词条、`examples-section` 存在性、10/10 `hl-*` 类渲染覆盖与 0 重复 DOM ID）。
+  - [README.md](file:///e:/workspace/actuarial-study-console/README.md)：升级至 `v1.3.0`，补充 Style 1 明暗双态与移动端实机截图（[handbook_ch4_style1_1440.png](file:///e:/workspace/actuarial-study-console/docs/images/handbook_ch4_style1_1440.png)、[handbook_ch4_dark_1440.png](file:///e:/workspace/actuarial-study-console/docs/images/handbook_ch4_dark_1440.png)、[handbook_ch3_style1_1440.png](file:///e:/workspace/actuarial-study-console/docs/images/handbook_ch3_style1_1440.png)、[handbook_formula_style1_1440.png](file:///e:/workspace/actuarial-study-console/docs/images/handbook_formula_style1_1440.png)）。
+
+---
+
+### 3. 遇到问题、根因分析与解决方案 (Issues, RCA & Fixes)
+- **Round 4 Chrome E2E 尾部留白探针误选页顶 `<nav class="chapter-outline">`**：
+  - **问题现象**：首跑 `browser_qa_r4.py` 时，所有章节底部实测出现 `tail=4416px–7210px` 假失败，而实机视觉截图并无空白尾。
+  - **根本原因 (RCA)**：Style 1 在章节顶部新增了 `<nav class="chapter-outline">` 锚点导航，而 E2E 探针中的回退选择器 `nav:last-of-type` 命中了页顶的 `.chapter-outline` 而非底部分页栏 `.sec-nav`。
+  - **具体解法**：将尾部基线选择器明确改为 `.sec-pager, .section-nav, .sec-nav, footer`，复跑后全部 7 节经 `420px → 1440px` 缩放后的真实底部间距均为 **`105px`（`< 120px`）**，15 项 E2E 断言全绿。
+
+---
+
+### 4. 架构与机制演进图 (Architectural Evolution Diagram)
+
+#### 图 1：Style 1 十色语义高亮与主控制台主题/夜间联动机制
+
+```mermaid
+flowchart LR
+    Host["主控制台 Header / RightSidebar<br/>7 套纸张 + 7 套字体 + 夜间切换 + 字号"] -->|postMessage HANDBOOK_THEME_SYNC| Frame["Style 1 分章 iframe<br/>html[data-paper][data-font][data-dark]"]
+    Frame --> Tokens["CSS 变量层 (--hb-bg / --hb-ink / --hb-surface)"]
+    Tokens --> HL["10 色语义高亮自适应<br/>5 底色 (.hl-bg-yellow/blue/red/green/purple)<br/>5 前景色 (.hl-fg-blue/teal/green/orange/magenta)"]
+    Tokens --> Layout["两段式纸感排版<br/>Part I 正文精讲 -> Part II 本章例题精讲 (#examples)"]
+```
+
+- **核心流向与节点拆解**：主控制台切换纸张纹理、字体或夜间模式时通过 `HANDBOOK_THEME_SYNC` 同步写入 `iframe` 根节点的 `data-paper`、`data-font`、`data-dark` 属性，CSS 变量联动重绘纸面背景、公式卡、推导折页、答案框及全部 10 种高亮色的明暗对比度。
+- **条件决策与异常分支**：当 `data-dark="true"` 激活时，浅色荧光底色自动切为低饱和深色底与高对比前景字（实机测得 `body` 背景 `rgb(18, 17, 15)`），保证夜间阅读不刺眼且 10 类语义区分依然清晰。
+- **底层架构收益**：既保留传统纸书克制留白与分色速览效率，又完全融入主控制台的外观定制与无障碍对比度体系。
+
+#### 图 2：v1.3.0 讲义双层内容约束与全链路自动化门禁
+
+```mermaid
+flowchart TD
+    Authors["3 路章节源文件<br/>Ch1–2 / Ch3–4 / Ch5–6+附录"] --> Build["build_handbook.mjs<br/>KaTeX 静态编译 + index.html #examples 消歧"]
+    Build --> Static["verify_suite.mjs (86/86)<br/>• 0 旧版 5 类盒式卡片<br/>• Ch4 0 换算函数 / Ch5–6 保留<br/>• 10/10 hl-* 覆盖 + 0 重复 ID"]
+    Static --> E2E["Chrome 双端实机 E2E (15/15)<br/>• 1440px 留白 105px & 夜间同步<br/>• ch3 SVG 笔迹持久化<br/>• 375px 全章严格 375/375 & 0 报错"]
+    E2E --> Live["npm run deploy -> gh-pages<br/>+ 线上 HTTP 200 & Style 1 校验"]
+```
+
+- **核心流向与节点拆解**：三路并行完成的 7 份章节源码先经统一编译器产出分章页与无冲突 ID 的整本页，随后串联静态门禁（86 项）与双端实机 Chrome E2E（15 项），最后自动部署并回测线上静态资源。
+- **条件决策与异常分支**：一旦第 4 章出现任何换算函数符号、旧版盒式类名残留、重复 DOM ID 或移动端宽度超过 `375px`，门禁立即阻断发布。
+- **底层架构收益**：把教学范围边界（第 4 章零换算函数）与排版规范全部下沉为可执行断言，防止后续维护回退。
+
+---
+
+### 5. 优化改进与体验打磨 (Improvements & Enhancements)
+- **体量与性能再收敛**：整本 `index.html` 从 `v1.2.0` 的 `3.61 MB` 进一步精简至 **`2.75 MB`**（1,291 条静态 KaTeX），各单节维持 `297 KB–556 KB`，iframe 切换流畅无卡顿。
+- **实机全指标验证**：
+  - 桌面端 `1440×900 @1.25 DPR`：`ch1`、`ch3`、`ch4`、`ch5`、`ch6`、`formula-sheet` 全部满足 `0` 旧盒、`10/10` 语义高亮类、`tail=105px (<120px)`、`0 <canvas>`、`0 .katex-error`；夜间模式 `HANDBOOK_THEME_SYNC` 联动验证通过（`iframeDark=true, bg=rgb(18, 17, 15)`）；`ch3.html` 纯 SVG 笔迹绘制+刷新持久化+点击穿透通过。
+  - 移动端 `375×812`：`ch3`/`ch4`/`ch5`/`ch6`/`formula-sheet` 与外层控制台全部严格 **`scrollW=375, innerW=375`**；Console / Page / Network 报错 = **`0`**。
+
+---
+
+### 6. 验证结果与可复现方法 (Verification & Reproduction)
+```powershell
+npm run test
+npm run build
+```
+- `verify_suite.mjs`：**86 PASSED, 0 FAILED**（含 `v1.3.0` 零旧盒、Ch4 零换算函数、10/10 `hl-*` 类覆盖与 0 重复 ID 断言）。
+- `vite build`：`5.13s`，0 errors。
+- 双端实机 Chrome E2E（`browser_qa_r4.py`）：**15 PASSED, 0 FAILED**（Console/Page Error = `0`）。

@@ -93,11 +93,19 @@ async function runTests() {
   const cdnPattern = /cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|fonts\.googleapis\.com/i;
   const forbiddenScopePattern = /\bMATLAB\b|上机实验|实验指导|实验报告|实验[一二三四五六七八九十\d]|第[789]\s*章|第10\s*章|第[七八九十]\s*章/i;
 
+  const oldBoxPattern = /class="(?:story-box|math-prep|proof-box|example-box|pitfall-box)"/;
+  const ch4CommutationPattern = /换算函数|\b[DCMRNS]_\{?x|\b[DCMRNS]x\b/;
+  const tenHlClasses = [
+    'hl-bg-yellow', 'hl-bg-blue', 'hl-bg-red', 'hl-bg-green', 'hl-bg-purple',
+    'hl-fg-blue', 'hl-fg-teal', 'hl-fg-green', 'hl-fg-orange', 'hl-fg-magenta',
+  ];
+
   const sectionErrors = [];
+  const seenHlAcrossAll = new Set();
   for (const f of sectionFiles) {
     const html = fs.readFileSync(path.join(sectionsDir, f), 'utf-8');
     if (html.includes('<span class="katex-error"')) sectionErrors.push(`${f}: katex-error`);
-    if (html.includes('story-box')) sectionErrors.push(`${f}: contains forbidden story-box`);
+    if (oldBoxPattern.test(html)) sectionErrors.push(`${f}: contains legacy box class`);
     if (html.includes('QuestionNoteModal')) sectionErrors.push(`${f}: QuestionNoteModal`);
     if (/<canvas|createElement\(['"]canvas['"]\)/.test(html)) sectionErrors.push(`${f}: contains <canvas>`);
     if (/\.style\.height\s*=.*scrollHeight|canvas\.style\.height/.test(html)) sectionErrors.push(`${f}: locks inline height`);
@@ -106,22 +114,38 @@ async function runTests() {
     if (cdnPattern.test(html)) sectionErrors.push(`${f}: external CDN dependency found`);
     if (expectedPages[f] && !html.includes(expectedPages[f])) sectionErrors.push(`${f}: missing page number "${expectedPages[f]}"`);
     if (forbiddenScopePattern.test(html)) sectionErrors.push(`${f}: contains forbidden MATLAB/experiment/Ch7-10 content`);
+    if (f === 'ch4.html' && ch4CommutationPattern.test(html)) sectionErrors.push('ch4.html: forbidden commutation function mention');
+    if (/^ch[1-6]\.html$/.test(f) && !html.includes('examples-section')) sectionErrors.push(`${f}: missing examples-section`);
+    // Duplicate ID check per section
+    const idMatches = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    const dupIds = idMatches.filter((id, idx) => idMatches.indexOf(id) !== idx);
+    if (dupIds.length > 0) sectionErrors.push(`${f}: duplicate IDs (${[...new Set(dupIds)].join(',')})`);
+    for (const cls of tenHlClasses) {
+      if (html.includes(cls)) seenHlAcrossAll.add(cls);
+    }
   }
   assert(
     sectionErrors.length === 0,
-    `All 7 handbook sections pass SVG stylus, 0 <canvas>, 0 katex-error, 0 story-box, 0 CDN, 1/7..7/7 pages, 0 out-of-scope (${sectionErrors.join('; ')})`
+    `All 7 handbook sections pass v1.3.0 Style 1 audit (SVG stylus, 0 <canvas>, 0 katex-error, 0 legacy boxes, 0 Ch4 commutation, examples-section, 0 dup IDs, 0 CDN, 1/7..7/7) (${sectionErrors.join('; ')})`
+  );
+  assert(
+    tenHlClasses.every((c) => seenHlAcrossAll.has(c)),
+    `All 10 semantic highlight classes (hl-bg-* & hl-fg-*) are rendered across handbook sections (found ${seenHlAcrossAll.size}/10)`
   );
 
   const indexHandbookPath = path.join(ROOT_DIR, 'public/handbook/index.html');
   if (fs.existsSync(indexHandbookPath)) {
     const indexHb = fs.readFileSync(indexHandbookPath, 'utf-8');
+    const idxIds = [...indexHb.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    const idxDups = [...new Set(idxIds.filter((id, idx) => idxIds.indexOf(id) !== idx))];
     assert(
       !indexHb.includes('<span class="katex-error"') &&
-        !indexHb.includes('story-box') &&
+        !oldBoxPattern.test(indexHb) &&
         !/<canvas|createElement\(['"]canvas['"]\)/.test(indexHb) &&
         !cdnPattern.test(indexHb) &&
-        !forbiddenScopePattern.test(indexHb),
-      'public/handbook/index.html has 0 katex-error, 0 story-box, 0 <canvas>, 0 CDN, and 0 out-of-scope content'
+        !forbiddenScopePattern.test(indexHb) &&
+        idxDups.length === 0,
+      `public/handbook/index.html passes v1.3.0 audit (0 katex-error, 0 legacy boxes, 0 <canvas>, 0 CDN, 0 dup IDs [${idxDups.join(',')}], 0 out-of-scope)`
     );
   }
 
