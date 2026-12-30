@@ -55,6 +55,9 @@ async function runTests() {
     'src/index.css',
     'public/handbook/index.html',
     'public/handbook/handbook-section.css',
+    'public/handbook/handbook-themes.css',
+    'public/handbook/handbook-themes.js',
+    'src/data/handbookThemes.ts',
     'public/handbook/sections/ch1.html',
     'public/handbook/sections/ch2.html',
     'public/handbook/sections/ch3.html',
@@ -117,6 +120,9 @@ async function runTests() {
     if (/\.style\.height\s*=.*scrollHeight|canvas\.style\.height/.test(html)) sectionErrors.push(`${f}: locks inline height`);
     if (!html.includes('hb-stylus-svg')) sectionErrors.push(`${f}: missing hb-stylus-svg`);
     if (!html.includes('actuarial_stylus_v1:')) sectionErrors.push(`${f}: missing actuarial_stylus_v1: storage prefix`);
+    if (!html.includes('data-hb-theme="hobonichi"')) sectionErrors.push(`${f}: missing data-hb-theme`);
+    if (!html.includes('handbook-themes.css')) sectionErrors.push(`${f}: missing handbook-themes.css`);
+    if (!html.includes('handbook-themes.js')) sectionErrors.push(`${f}: missing handbook-themes.js`);
     if (cdnPattern.test(html)) sectionErrors.push(`${f}: external CDN dependency found`);
     if (expectedPages[f] && !html.includes(expectedPages[f])) sectionErrors.push(`${f}: missing page number "${expectedPages[f]}"`);
     if (forbiddenScopePattern.test(html)) sectionErrors.push(`${f}: contains forbidden MATLAB/experiment/Ch7-10 content`);
@@ -153,9 +159,24 @@ async function runTests() {
     'handbook-section.css preserves KaTeX 0.19.1, defines --hb-key-line/.eq-key/.eq-plain, and removes green formula-card styles'
   );
 
+  const themesCss = fs.readFileSync(path.join(ROOT_DIR, 'public/handbook/handbook-themes.css'), 'utf-8');
+  assert(
+    ['hobonichi', 'washi', 'minimal', 'mildliner'].every((t) => themesCss.includes(`data-hb-theme="${t}"`)) &&
+      themesCss.includes('html[data-dark="true"][data-hb-theme="hobonichi"]') &&
+      themesCss.includes('html[data-dark="true"][data-hb-theme="washi"]') &&
+      themesCss.includes('html[data-dark="true"][data-hb-theme="minimal"]') &&
+      themesCss.includes('#1d4ed8') && themesCss.includes('#047857') && themesCss.includes('#b91c1c'),
+    'handbook-themes.css defines all themes, dark-mode overrides, and RGB minimal 3-color inks'
+  );
   const indexHandbookPath = path.join(ROOT_DIR, 'public/handbook/index.html');
   if (fs.existsSync(indexHandbookPath)) {
     const indexHb = fs.readFileSync(indexHandbookPath, 'utf-8');
+    assert(
+      indexHb.includes('data-hb-theme="hobonichi"') &&
+        indexHb.includes('handbook-themes.css') &&
+        indexHb.includes('handbook-themes.js'),
+      'public/handbook/index.html wires up data-hb-theme, handbook-themes.css, and handbook-themes.js'
+    );
     const idxIds = [...indexHb.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
     const idxDups = [...new Set(idxIds.filter((id, idx) => idxIds.indexOf(id) !== idx))];
     const idxEqKey = (indexHb.match(/class="eq-key"/g) || []).length;

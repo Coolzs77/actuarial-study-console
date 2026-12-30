@@ -589,3 +589,72 @@ npm run build
 - `upgrade_formula_tier.py` 连续运行两次结果完全一致：`24 .eq-key + 20 .eq-plain`（`index.html` 同为 `24 / 20`），`.katex`（1,500）与 `.katex-display`（91）零变动。
 - `tsc --noEmit` PASS；`verifyData`: `89 passed, 0 failed`；`verifyHomeworkHierarchy`: `10 PASSED, 0 FAILED`；`verifyPracticeUI`: `93 PASSED, 0 FAILED`；`verify_suite.mjs`: `88 PASSED, 0 FAILED`；`vite build` `16.02s`。
 - 无头 Chrome 双端 QA：桌面 `ch1`/`ch2`/`ch4`/`ch5`/`ch6`/`formula-sheet`/`index.html` 全部 `greenCards=0`、`katexErr=0`、`plainBad=0`、`keyBad=0`；暗色 `ch4` 边框色实测 `1px solid rgb(100, 116, 139)`；SVG 批注刷新持久化 `paths_after_reload=1`；真 CDP `375×812` 移动端 `ch1`/`ch4`/`ch5` 均为 `scrollW=375 === innerW=375`；零 `SEVERE` 控制台报错。
+
+
+## 第 7 轮 [2026-12-30 13:45]：讲义上线 5 套可切换主题与工具栏「主题」下拉按钮（v1.5.0）
+
+### 1. 本轮需求与目标 (User Intent & Goal)
+- 将经离线预览确认的 5 套讲义主题（默认 `hobonichi` ほぼ日方格图二原版、`washi` 暖和纸胶带图一原版、`minimal` 红绿蓝三色学术极简、`mildliner` 5 色斑马划线、`classic10` 原版十色）与工具栏「主题」下拉按钮同步上线至《保险精算学》备考控制台（7 节分章 + 整本 `index.html`）。
+- 严格保留 `v1.4.1` 的两级紧贴细框公式（`24 eq-key + 20 eq-plain`、零绿底卡片）、纯矢量 `<svg>` 手写批注层与第 4 章无换算函数等课程边界。
+
+### 2. 核心技术实现与代码改动 (Implementation & Changes)
+- 新增 [src/data/handbookThemes.ts](file:///e:/workspace/actuarial-study-console/src/data/handbookThemes.ts)、[public/handbook/handbook-themes.css](file:///e:/workspace/actuarial-study-console/public/handbook/handbook-themes.css) 与 [public/handbook/handbook-themes.js](file:///e:/workspace/actuarial-study-console/public/handbook/handbook-themes.js)。
+- 幂等注入全部 7 节 [public/handbook/sections/*.html](file:///e:/workspace/actuarial-study-console/public/handbook/sections/ch1.html)（含内联 `<style>` 后加载 `handbook-themes.css` 以确保覆盖优先级）与 [public/handbook/index.html](file:///e:/workspace/actuarial-study-console/public/handbook/index.html)。
+- 修改 [src/components/HandbookCanvas.tsx](file:///e:/workspace/actuarial-study-console/src/components/HandbookCanvas.tsx)：右侧工具栏新增「主题 · 方格」下拉按钮（`localStorage` 键 `study_handbook_theme_v1`），同步发送 `HANDBOOK_THEME_SYNC` 与 `ACTUARIAL_THEME_SYNC`。
+- 更新 [tests/verifyPracticeUI.tsx](file:///e:/workspace/actuarial-study-console/tests/verifyPracticeUI.tsx)、[verify_suite.mjs](file:///e:/workspace/actuarial-study-console/verify_suite.mjs)、[package.json](file:///e:/workspace/actuarial-study-console/package.json)（`1.4.1` → `1.5.0`）与 [README.md](file:///e:/workspace/actuarial-study-console/README.md)。
+
+### 3. 遇到问题、根因分析与解决方案 (Issues, RCA & Fixes)
+- **问题现象（精算学内联 `<style>` 层叠覆盖风险）**：`actuarial` 每节 HTML 在 `<link href="../handbook-section.css">` 后还内联了 Style 1 样式块。
+  - **根本原因 (RCA)**：若将主题样式写在内联 `<style>` 之前，同权重选择器会被内联样式覆盖。
+  - **具体解法**：在 `</head>` 正前方引入 `<link rel="stylesheet" href="../handbook-themes.css" />`，且使用 `html[data-hb-theme="..."]` 提高优先级，实测在分章与整本模式下均稳定生效。
+- **问题现象（E2E 测试 `offsetParent` 判断偏差）**：与计量库共用验收脚本时发现 `position: fixed` 的独立悬浮钮 `offsetParent` 为 `null`，改用 `display` + `getBoundingClientRect()` 验证后通过。
+
+### 4. 架构与机制演进图 (Architectural Evolution Diagram)
+
+```mermaid
+flowchart LR
+    T["src/data/handbookThemes.ts"] --> HC["HandbookCanvas.tsx"]
+    HC --> MSG["HANDBOOK_THEME_SYNC / ACTUARIAL_THEME_SYNC"]
+    MSG --> JS["handbook-themes.js"]
+    JS --> DOM["html[data-hb-theme] + hl-legend 缓存/切换"]
+    DOM --> CSS["handbook-themes.css (紧贴 </head> 最后加载)"]
+    CSS --> OUT["7 节分章 & index.html 纸纹/胶带/暗色/打印"]
+```
+
+**图 1 解析**：
+- **加载顺序**：`handbook-themes.css` 置于 `handbook-section.css` 与各节内联 `<style>` 之后，确保 5 套主题样式对 `.sec-shell`、`.doc-shell`、`.intuition-note` 与高亮语义类具备最高覆盖权。
+- **兼容性**：未改动正文任何 KaTeX 预渲染公式及 `actuarial_stylus_v1:` SVG 笔迹存储键。
+
+```mermaid
+sequenceDiagram
+    participant U as 用户
+    participant Bar as 工具栏「主题」按钮
+    participant Iframe as ch1.html / index.html
+    U->>Bar: 切换「暖和纸胶带」
+    Bar->>Iframe: postMessage(handbookTheme="washi")
+    Iframe->>Iframe: 渲染 32px 横线纸 + 顶部条纹胶带 + 贴胶黄便利贴
+    U->>Bar: 开启暗色模式 + 切「ほぼ日方格」
+    Bar->>Iframe: postMessage(handbookTheme="hobonichi", isDark=true)
+    Iframe->>Iframe: 渲染暗炭方格纸 + 高对比暖粉「比喻」卡
+```
+
+**图 2 解析**：
+- **实时联动**：浅/暗模式切换与 5 套主题切换正交解耦，任意组合均可即时刷新且零白屏闪烁。
+- **实机验证**：在 `e2e_actuarial-study-console_washi.png` 与 `e2e_actuarial-study-console_dark.png` 中已直观确认顶部粉白胶带、黄色便利贴「比喻」卡及暗色方格纸均正常渲染。
+
+### 5. 优化改进与体验打磨 (Improvements & Enhancements)
+- 保持 `24 eq-key + 20 eq-plain` 两级公式透明底透出纸纹，无任何旧式绿底卡片回退。
+- 手机端 `375×812` 外层 `375/375`、讲义 `iframe` 内部 `331/331`，零横向溢出。
+
+### 6. 验证结果与可复现方法 (Verification & Reproduction)
+- 命令与真实输出：
+  ```powershell
+  Set-Location e:\workspace\actuarial-study-console
+  npx tsc --noEmit                         # 退出码 0
+  npx tsx tests/verifyData.ts              # Summary: 89 passed, 0 failed.
+  npx tsx tests/verifyHomeworkHierarchy.ts # Summary: 10 PASSED, 0 FAILED
+  npx tsx tests/verifyPracticeUI.tsx       # PRACTICE UI AUDIT: 94 PASSED, 0 FAILED
+  node verify_suite.mjs                    # QA Suite Finished: 93 PASSED, 0 FAILED
+  npm run build                            # built in 3.88s
+  ```
+- 无头 Chrome E2E（`verify_all3_themes.py`）：default `hobonichi` ✅、`washi` (`localStorage: washi`) ✅、`minimal` ✅、full-book `minimal` 继承 ✅、full-book dark `hobonichi` ✅、standalone FAB visible `True`、`SEVERE logs: []`、mobile `outer=[375, 375]` / `iframe=[331, 331]`。

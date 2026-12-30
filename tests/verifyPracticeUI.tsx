@@ -12,6 +12,7 @@ import { LeftSidebar } from '../src/components/LeftSidebar';
 import { RightSidebar } from '../src/components/RightSidebar';
 import { HandbookCanvas } from '../src/components/HandbookCanvas';
 import { HANDBOOK_SECTIONS } from '../src/data/handbookSections';
+import { DEFAULT_HANDBOOK_THEME, HANDBOOK_THEMES } from '../src/data/handbookThemes';
 import { syncService, encodeSyncCode, decodeSyncCode } from '../src/services/syncService';
 import { chaptersMeta } from '../src/data/chapters';
 import { recitationQuestions } from '../src/data/recitation';
@@ -386,8 +387,18 @@ assert(
     handbookHtml.includes('批注') &&
     handbookHtml.includes('整本') &&
     handbookHtml.includes('打印') &&
-    handbookHtml.includes('新窗口打开'),
-  'HandbookCanvas renders sectioned iframe (sections/formula-sheet.html), custom dropdown, 0 <select>, stylus toggle, prev/next, full-book, print & external link'
+    handbookHtml.includes('新窗口打开') &&
+    handbookHtml.includes('aria-label="切换讲义主题"') &&
+    handbookHtml.includes('主题 · 方格'),
+  'HandbookCanvas renders sectioned iframe (sections/formula-sheet.html), custom dropdown, 0 <select>, 5-theme switcher (default 方格), stylus toggle, prev/next, full-book, print & external link'
+);
+assert(
+  DEFAULT_HANDBOOK_THEME === 'hobonichi' &&
+    HANDBOOK_THEMES.length === 5 &&
+    ['hobonichi', 'washi', 'minimal', 'mildliner', 'classic10'].every((id) =>
+      HANDBOOK_THEMES.some((t) => t.id === id)
+    ),
+  'HANDBOOK_THEMES exposes all 5 approved themes with hobonichi as default'
 );
 
 // 10. LeftSidebar Ch1–Ch6 & 5th mode 全本讲义
