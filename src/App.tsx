@@ -874,6 +874,7 @@ export function App() {
                 onAnchorChange={setHandbookAnchor}
                 paperTheme={paperTheme}
                 fontTheme={fontTheme}
+                fontSize={fontSize}
                 isImmersive={immersiveMode}
                 onToggleImmersive={toggleImmersive}
               />

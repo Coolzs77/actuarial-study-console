@@ -1,6 +1,6 @@
 # 《保险精算学》期末复习控制台与分章矢量讲义
 
-![Version](https://img.shields.io/badge/version-1.5.1-2563eb)
+![Version](https://img.shields.io/badge/version-1.6.0-2563eb)
 ![Updated](https://img.shields.io/badge/updated-2026--12--30-059669)
 ![Stack](https://img.shields.io/badge/React_18-Vite_6_%2B_TypeScript_%2B_KaTeX-0f766e)
 ![License](https://img.shields.io/badge/license-Private_Study-64748b)
@@ -119,6 +119,7 @@ npm run deploy
 
 | 版本 | 日期 | 变更摘要 |
 | :--- | :--- | :--- |
+| `v1.6.0` | 2026-12-30 | **去重合并手账纸张为 9 套全局纸张质感，并打通顶部「正文字号」实时控制讲义字体大小**：将 `hobonichi-grid`（18px 暖灰微格）与 `warm-lined`（32px 暖棕横线）去重并入 `PAPER_THEMES`（`minimal`/`mildliner` 白纸归入 `default` 极简白纸），同步覆盖主控制台与 7 节/整本讲义（亮暗双色）；打通 `App.tsx → HandbookCanvas → handbook-themes.js` 字号联动（覆盖内联 `10.6pt`/`22pt`/`9.6pt` 固定字号，`14–24px` 映射 `12.2–22.2px`）。 |
 | `v1.5.1` | 2026-12-30 | **彻底解绑讲义 5 套配色风格与顶部 7 套纸张质感 / 7 套阅读字体**：移除 `handbook-themes.css` 对 `--hb-bg` / `--hb-page` / `--hb-paper-pattern` / `--hb-font` / `font-family` 的覆盖，让 7 纸张 × 7 字体 × 5 配色装饰自由组合；在 `verify_suite.mjs` 新增防耦合断言并通过 Chrome 实测。 |
 | `v1.5.0` | 2026-12-30 | 全本讲义上线 **5 套可切换主题**（工具栏新增「主题」下拉按钮 + 独立新窗口悬浮钮，默认 `ほぼ日方格`）：完整还原 `hobonichi`（18px 暖米方格 + 砖红点缀 + 暖粉边注）与 `washi`（32px 横线纸 + 顶部条纹胶带 + 贴胶黄便利贴），升级 `minimal` 为严格红/绿/蓝三色学术风，并保留 `mildliner`（5色）与 `classic10`（10色 + 原版 7 纸张联动）；同步适配暗色模式、动态图例与打印洁白模式，保持两级紧贴细框公式与 375px 零溢出。 |
 | `v1.4.1` | 2026-12-30 | 移除全本讲义 7 节与 `index.html` 的绿底 `.formula-card` 样式（`#f2fbf5` / `#15803d` / `#dcfce7`），改为与《计量经济学》一致的**两级公式排版（方案 1：紧贴细框）**：44 个编号公式拆分为 **24 个 `.eq-key` 细框核心公式**与 **20 个 `.eq-plain` 素颜居中公式**（叠加 47 个既有推导/例题素颜公式，共 91 个展示公式中 `26.4%` 加框），新增幂等脚本 `scripts/upgrade_formula_tier.py` 与 `verify_suite.mjs` 防回退门禁，刷新浅/暗色与移动端 `375×812` 实机截图并同步部署。 |

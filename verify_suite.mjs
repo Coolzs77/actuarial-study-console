@@ -155,8 +155,10 @@ async function runTests() {
       hbCss.includes('--hb-key-line') &&
       hbCss.includes('.eq-key') &&
       hbCss.includes('.eq-plain') &&
-      hbCss.includes('katex-base'),
-    'handbook-section.css preserves KaTeX 0.19.1, defines --hb-key-line/.eq-key/.eq-plain, and removes green formula-card styles'
+      hbCss.includes('katex-base') &&
+      hbCss.includes('data-paper="hobonichi-grid"') &&
+      hbCss.includes('data-paper="warm-lined"'),
+    'handbook-section.css preserves KaTeX 0.19.1, defines --hb-key-line/.eq-key/.eq-plain, merged papers, and removes green formula-card styles'
   );
 
   const themesCss = fs.readFileSync(path.join(ROOT_DIR, 'public/handbook/handbook-themes.css'), 'utf-8');
@@ -167,8 +169,16 @@ async function runTests() {
       themesCss.includes('html[data-dark="true"][data-hb-theme="washi"]') &&
       themesCss.includes('html[data-dark="true"][data-hb-theme="minimal"]') &&
       themesCss.includes('#1d4ed8') && themesCss.includes('#047857') && themesCss.includes('#b91c1c') &&
+      themesCss.includes('--hb-user-font-size') &&
+      themesCss.includes('hobonichi-grid') &&
+      themesCss.includes('warm-lined') &&
       !/--hb-bg\s*:|--hb-page\s*:|--hb-paper-pattern\s*:|--hb-font\s*:|font-family\s*:/.test(themesCssNoPrint),
-    'handbook-themes.css defines all themes, dark-mode overrides, RGB minimal inks, and stays strictly decoupled from paper/font variables'
+    'handbook-themes.css defines all themes, dark-mode overrides, RGB minimal inks, font-size scaling, and stays strictly decoupled from paper/font variables'
+  );
+  const themesJs = fs.readFileSync(path.join(ROOT_DIR, 'public/handbook/handbook-themes.js'), 'utf-8');
+  assert(
+    themesJs.includes('applyFontSize') && themesJs.includes('study_handbook_fontsize_v1'),
+    'handbook-themes.js wires applyFontSize and persists study_handbook_fontsize_v1'
   );
   const indexHandbookPath = path.join(ROOT_DIR, 'public/handbook/index.html');
   if (fs.existsSync(indexHandbookPath)) {

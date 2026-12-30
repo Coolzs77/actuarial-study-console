@@ -705,3 +705,67 @@ sequenceDiagram
 ### 6. 验证结果与可复现方法 (Verification & Reproduction)
 - 自动化校验：`tsc` 通过、`verifyData` 89/89、`verifyHomeworkHierarchy` 10/10、`verifyPracticeUI` 94/94、`verify_suite` 93/93、`vite build` 4.10s。
 - 无头 Chrome 正交 E2E（`verify_all3_themes.py`）：`hobonichi + ivory/sage/grid`、`washi + lined`、`minimal + parchment + kai`、full-book 继承与暗色、`SEVERE logs: []`、移动端 `outer=[375, 375]` / `iframe=[331, 331]` 全通过。
+
+
+## 第 9 轮 [2026-12-30 14:36]：去重合并手账纸张为 9 套全局纸张，并打通顶部「正文字号」实时联动讲义（v1.6.0）
+
+### 1. 本轮需求与目标 (User Intent & Goal)
+- 将原 4 种手账主题纸张与控制台 7 套 `PAPER_THEMES` 去重合并为 9 套全局纸张质感，同时覆盖外层刷题界面与 7 节/整本矢量讲义。
+- 打通顶部「正文字号」（`14–24px`，默认 `17px`）对讲义字体的实时缩放，并彻底解决《保险精算学》分章讲义内联 `10.6pt` / `22pt` / `9.6pt` 固定字号不随 `fontSize` 同步变化的问题。
+
+### 2. 核心技术实现与代码改动 (Implementation & Changes)
+- [appearance.ts](file:///e:/workspace/actuarial-study-console/src/data/appearance.ts)：在 `PaperThemeId` 与 `PAPER_THEMES` 中保留原有 7 个 ID，去重归并 `minimal` / `mildliner` 白纸至 `default`，新增 `hobonichi-grid`（ほぼ日方格）与 `warm-lined`（暖纸横线），共 9 套纸张。
+- [Header.tsx](file:///e:/workspace/actuarial-study-console/src/components/Header.tsx)：菜单计数改为动态渲染 `纸张质感 ({PAPER_THEMES.length})` 与 `阅读字体 ({FONT_THEMES.length})`。
+- [index.css](file:///e:/workspace/actuarial-study-console/src/index.css) 与 [handbook-section.css](file:///e:/workspace/actuarial-study-console/public/handbook/handbook-section.css)：新增 `hobonichi-grid`（`18px 18px` 暖灰微格，亮 `#faf8f2` / 暗 `#1d1a16`）与 `warm-lined`（`100% 32px` 暖棕横线，亮 `#fefbf4` / 暗 `#1e1a16`）。
+- [App.tsx](file:///e:/workspace/actuarial-study-console/src/App.tsx) 与 [HandbookCanvas.tsx](file:///e:/workspace/actuarial-study-console/src/components/HandbookCanvas.tsx)：透传 `fontSize={fontSize}`（可选 prop 默认 `FONT_SIZE_DEFAULT`），在 `postThemeSync` 中同步发送 `fontSize`。
+- [handbook-themes.js](file:///e:/workspace/actuarial-study-console/public/handbook/handbook-themes.js)、[handbook-themes.css](file:///e:/workspace/actuarial-study-console/public/handbook/handbook-themes.css) 与 [handbookThemes.ts](file:///e:/workspace/actuarial-study-console/src/data/handbookThemes.ts)：统一实现 `applyFontSize`、`study_handbook_fontsize_v1` 持久化以及 `html[data-hb-font-scaled="true"]` 下的 `--hb-user-font-size` 缩放规则（加 `!important` 覆写内联固定 `pt`）。
+- [verify_suite.mjs](file:///e:/workspace/actuarial-study-console/verify_suite.mjs) 与 [verifyPracticeUI.tsx](file:///e:/workspace/actuarial-study-console/tests/verifyPracticeUI.tsx)：新增 9 套纸张、新纸纹、字号缩放与解绑守卫断言。
+
+### 3. 遇到问题、根因分析与解决方案 (Issues, RCA & Fixes)
+- **问题现象**：此前 `sections/*.html` 内联 `<style>` 对 `.sec-body` 写了固定 `font-size: 10.6pt`，且 `App.tsx` 未传 `fontSize` 给 `HandbookCanvas`，导致调节顶栏字号时讲义正文与大标题不跟随缩放。
+- **根本原因 (RCA)**：`fontSize` 状态停留在 `Header`，未接入 `HandbookCanvas` 消息协议；旧有 `shell.style.fontSize` 也无法覆盖子元素 `.sec-body` 的固定 `pt` 声明。
+- **具体解法**：在 `HandbookCanvas` 中将 `fontSize` 纳入 `HANDBOOK_THEME_SYNC` / `ACTUARIAL_THEME_SYNC` 消息体，并由 `handbook-themes.css` 的 `html[data-hb-font-scaled="true"]` 规则统一接管 `.sec-body`、`.hb-full-section`、`.chapter-title`、`.chapter-lead`、`.sec-head h2` 与 `.spec-table`。
+
+### 4. 架构与机制演进图 (Architectural Evolution Diagram)
+
+```mermaid
+flowchart LR
+    T["4 种手账主题纸张"] --> D{"是否与 default 极简白重复?"}
+    D -- "minimal #ffffff / mildliner #fcfcfa" --> Default["归并至 default 极简白纸"]
+    D -- "hobonichi 18px 暖格" --> HG["新增 hobonichi-grid"]
+    D -- "washi 32px 暖线" --> WL["新增 warm-lined"]
+    HG --> All["统一 9 套 PAPER_THEMES（控制台 + 讲义）"]
+    WL --> All
+    Default --> All
+```
+- **图解说明**：通过显式去重判定保留了视觉差异明显的微格纸与暖横线纸，删减重复白纸选项，让顶部菜单保持简洁清晰的 9 套纸张。
+
+```mermaid
+sequenceDiagram
+    participant H as Header (A-/A/A+)
+    participant A as App.tsx
+    participant C as HandbookCanvas.tsx
+    participant I as sections/ch1.html (iframe)
+    H->>A: onChangeFontSize(22)
+    A->>C: fontSize={22}
+    C->>I: postMessage({ fontSize: 22, paperTheme, fontTheme, handbookTheme, isDark })
+    I->>I: handbook-themes.js 设置 --hb-user-font-size: 20.2px
+    I-->>H: .sec-body=20.2px, .chapter-title=36.764px（覆写内联 10.6pt/22pt）
+```
+- **图解说明**：消息链路与字体覆写规则确保了精算讲义内嵌的 KaTeX 公式与正文同步放大/缩小，并在新标签页打开时经 `localStorage` 自动延续用户字号。
+
+### 5. 优化改进与体验打磨 (Improvements & Enhancements)
+- 经截图 `v160_actuarial_warm_lined_22px.png` 人工核验：和纸胶带主题 + `warm-lined` 暖纸横线 + `22px` 大字号下，`§1.1 利息的度量` 正文、角标公式（`K`、`i`、`t`、`A(t)=Ka(t)`）、胶带装饰与便利贴边注对齐自然，零裁切。
+- 移动端 `375×812` 在 `22px` 大字号下外层 `[375, 375]`、iframe `[331, 331]`，零横向溢出。
+
+### 6. 验证结果与可复现方法 (Verification & Reproduction)
+- 复现命令：
+  ```powershell
+  npx tsc --noEmit
+  npx tsx tests/verifyData.ts
+  npx tsx tests/verifyPracticeUI.tsx
+  node verify_suite.mjs
+  npm run build
+  python "C:\Users\86166\.gemini\antigravity\brain\0ce36a4f-2c51-453d-a433-a55f753bd4aa\scratch\verify_all3_themes.py"
+  ```
+- 实测结果：`verifyData` `89 passed, 0 failed`；`verifyPracticeUI` `97 PASSED, 0 FAILED`；`verify_suite.mjs` `94 PASSED, 0 FAILED`；`vite build` 通过（`index-DreieHr5.js`）；Chrome E2E 全部通过（`SEVERE logs: []`，`22→20.2px` / `14→12.2px` / `17→15.2px`）。
