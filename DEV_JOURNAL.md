@@ -658,3 +658,50 @@ sequenceDiagram
   npm run build                            # built in 3.88s
   ```
 - 无头 Chrome E2E（`verify_all3_themes.py`）：default `hobonichi` ✅、`washi` (`localStorage: washi`) ✅、`minimal` ✅、full-book `minimal` 继承 ✅、full-book dark `hobonichi` ✅、standalone FAB visible `True`、`SEVERE logs: []`、mobile `outer=[375, 375]` / `iframe=[331, 331]`。
+
+
+## 第 8 轮 [2026-12-30 13:58]：解绑讲义 5 套配色风格与顶部 7 纸张 / 7 字体（v1.5.1）
+
+### 1. 本轮需求与目标 (User Intent & Goal)
+- 根据用户反馈，将《保险精算学》讲义的 **5 套配色/装饰风格（`data-hb-theme`）** 与顶部 **7 套纸张质感（`data-paper`）**、**7 套阅读字体（`data-font`）** 彻底解绑，恢复顶部纸张与字体切换在讲义内的全部能力。
+
+### 2. 核心技术实现与代码改动 (Implementation & Changes)
+- 更新 [public/handbook/handbook-themes.css](file:///e:/workspace/actuarial-study-console/public/handbook/handbook-themes.css)（删除全部 `--hb-bg` / `--hb-page` / `--hb-paper-pattern` / `--hb-paper-size` / `font-family` 覆盖）。
+- 更新 [src/data/handbookThemes.ts](file:///e:/workspace/actuarial-study-console/src/data/handbookThemes.ts)、[public/handbook/handbook-themes.js](file:///e:/workspace/actuarial-study-console/public/handbook/handbook-themes.js) 与 [src/components/HandbookCanvas.tsx](file:///e:/workspace/actuarial-study-console/src/components/HandbookCanvas.tsx)。
+- 在 [verify_suite.mjs](file:///e:/workspace/actuarial-study-console/verify_suite.mjs) 新增防耦合正则门禁，同步更新 [tests/verifyPracticeUI.tsx](file:///e:/workspace/actuarial-study-console/tests/verifyPracticeUI.tsx)、[package.json](file:///e:/workspace/actuarial-study-console/package.json)（`1.5.0` → `1.5.1`）与 [README.md](file:///e:/workspace/actuarial-study-console/README.md)。
+
+### 3. 遇到问题、根因分析与解决方案 (Issues, RCA & Fixes)
+- **根本原因 (RCA)**：`v1.5.0` 的 `html[data-hb-theme="..."][data-paper]` 选择器权重高于 `handbook-section.css` 中的 `html[data-paper="..."]`，覆盖了纸张变量并锁定了标题衬线字体。
+- **解法**：完全移除纸张与字体覆写，保留纯配色/装饰/高亮职责，并加入防回退测试。
+
+### 4. 架构与机制演进图 (Architectural Evolution Diagram)
+
+```mermaid
+flowchart LR
+    P["顶部 data-paper (7种纸张)"] --> SHELL[".sec-shell / .doc-shell"]
+    F["顶部 data-font (7种字体)"] --> SHELL
+    H["工具栏 data-hb-theme (5种风格)"] --> SHELL
+```
+
+**图 1 解析**：
+- 纸张、字体与配色风格三层正交，任意切换互不干扰，同时保持 `24 eq-key + 20 eq-plain` 两级公式透明底透出纸纹。
+
+```mermaid
+sequenceDiagram
+    participant U as 用户
+    participant TB as 顶部外观菜单
+    participant IF as ch1.html / index.html
+    U->>TB: 切「横线稿纸」+「和纸胶带」
+    TB->>IF: data-paper="lined" + data-hb-theme="washi"
+    IF-->>U: #fcfaf3 蓝横线稿纸 + 粉白和纸胶带 + 贴胶黄便利贴
+```
+
+**图 2 解析**：
+- 在 `ortho_actuarial_washi_lined.png` 实测中，蓝横线稿纸、顶部斜条纹胶带与贴胶黄色「比喻」卡自然叠加，视觉层次清晰。
+
+### 5. 优化改进与体验打磨 (Improvements & Enhancements)
+- 虚线边框与 `.ans-block` 底色改引 `var(--hb-border)` / `var(--hb-surface)`，自动适应所有 7 种纸张。
+
+### 6. 验证结果与可复现方法 (Verification & Reproduction)
+- 自动化校验：`tsc` 通过、`verifyData` 89/89、`verifyHomeworkHierarchy` 10/10、`verifyPracticeUI` 94/94、`verify_suite` 93/93、`vite build` 4.10s。
+- 无头 Chrome 正交 E2E（`verify_all3_themes.py`）：`hobonichi + ivory/sage/grid`、`washi + lined`、`minimal + parchment + kai`、full-book 继承与暗色、`SEVERE logs: []`、移动端 `outer=[375, 375]` / `iframe=[331, 331]` 全通过。
