@@ -769,3 +769,66 @@ sequenceDiagram
   python "C:\Users\86166\.gemini\antigravity\brain\0ce36a4f-2c51-453d-a433-a55f753bd4aa\scratch\verify_all3_themes.py"
   ```
 - 实测结果：`verifyData` `89 passed, 0 failed`；`verifyPracticeUI` `97 PASSED, 0 FAILED`；`verify_suite.mjs` `94 PASSED, 0 FAILED`；`vite build` 通过（`index-DreieHr5.js`）；Chrome E2E 全部通过（`SEVERE logs: []`，`22→20.2px` / `14→12.2px` / `17→15.2px`）。
+
+
+---
+
+## 第 10 轮 [2026-12-30 15:36]：讲义上线划词批注系统（2. 右侧眉批纸 + 柔彩 Mildliner，v1.7.0）
+
+### 1. 本轮需求与目标 (User Intent & Goal)
+- 用户确认离线原型方案后，要求将 **「2. 右侧眉批纸 + 柔彩 (Mildliner)」** 划词批注系统同步接入《保险精算学》控制台并部署。
+- 要求覆盖 7 个分章 HTML 与整本 `index.html`，支持跨行内 KaTeX 等高划词、纯 SVG 符号工具栏、无边框单一纸面输入卡、章节化右侧眉批纸及与手写批注层的互斥共存。
+
+### 2. 核心技术实现与代码改动 (Implementation & Changes)
+- 新增 [handbook-annotations.css](file:///e:/workspace/actuarial-study-console/public/handbook/handbook-annotations.css)（`23,439B`）与 [handbook-annotations.js](file:///e:/workspace/actuarial-study-console/public/handbook/handbook-annotations.js)（`51,651B`），设置 `COURSE_ID = 'actuarial'`，存储键按 `hb_text_anno_v1:actuarial:<pageKey>` 隔离。
+- 幂等注入 `public/handbook/index.html` 与 `public/handbook/sections/*.html`（7 节，共 8 页），未改动 `handbook-themes.css`。
+- 更新 [HandbookCanvas.tsx](file:///e:/workspace/actuarial-study-console/src/components/HandbookCanvas.tsx) 新增「划词」按钮与 `HANDBOOK_ANNO_STATE` / `HANDBOOK_ANNO_DRAWER_TOGGLE` 消息同步。
+- 更新 [verify_suite.mjs](file:///e:/workspace/actuarial-study-console/verify_suite.mjs)、[verifyPracticeUI.tsx](file:///e:/workspace/actuarial-study-console/tests/verifyPracticeUI.tsx)、[package.json](file:///e:/workspace/actuarial-study-console/package.json)（`1.7.0`）与 [README.md](file:///e:/workspace/actuarial-study-console/README.md)。
+
+### 3. 遇到问题、根因分析与解决方案 (Issues, RCA & Fixes)
+- **问题现象**：首轮 `verify_suite.mjs` 断言字面量 `hb_text_anno_v1:actuarial:` 失败。
+- **根本原因 (RCA)**：运行脚本按 `'hb_text_anno_v1:' + COURSE_ID + ':' + pageKey` 动态构造存储键。
+- **具体解法**：调整断言为校验 `COURSE_ID = 'actuarial'` 与前缀 `hb_text_anno_v1:`，并校验 `index.html` 注入与消息常量。
+
+### 4. 架构与机制演进图 (Architectural Evolution Diagram)
+
+```mermaid
+flowchart LR
+    UI["HandbookCanvas.tsx<br/>「划词 (N)」工具栏"] <-->|"postMessage"| JS["handbook-annotations.js<br/>COURSE_ID = actuarial"]
+    JS --> DOM["mark.u-anno + 零宽角标"]
+    JS --> Rail["右侧眉批纸<br/>● §1.1 利息的度量"]
+    JS --> Drawer["按章节分组抽屉<br/>+ Markdown 导出"]
+    JS --> LS["localStorage<br/>hb_text_anno_v1:actuarial:*"]
+```
+
+- **核心流向与节点拆解**：控制台与讲义 iframe 通过双向 `postMessage` 同步批注计数与抽屉状态，正文渲染与右侧眉批卡片分别更新。
+- **条件决策与异常分支**：手写批注开启时自动禁用划词监听；无文字眉批时隐藏右侧栏，避免影响原版居中版式；窄屏 `< 1020px` 自动降级为角标提示。
+- **底层架构收益**：独立于 `handbook-themes.css`，支持与 5 套主题、9 套纸张、7 套字体及顶部字号缩放同步重排。
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle: 无眉批（居中单栏）
+    Idle --> Selecting: 拖选正文
+    Selecting --> ToolbarOpen: 合并等高选区 + 弹出工具条
+    ToolbarOpen --> Editing: 点击写眉批（无边框输入卡）
+    Editing --> WithMargin: Ctrl+Enter 保存（>=1020px 展开右侧栏）
+    WithMargin --> WithMargin: ResizeObserver / 字号变化自动重排
+    ToolbarOpen --> Idle: Esc / 点击空白
+```
+
+- **核心流向与节点拆解**：从居中阅读态经划词弹出工具条、展开单一纸面输入框，到保存后切换为带右侧眉批纸的双栏态。
+- **条件决策与异常分支**：若存在 `Esc` 或外部点击则回退关闭浮层；保存后若无任何眉批，保持原居中单栏。
+- **底层架构收益**：状态迁移清晰，避免多套弹窗叠放与字体加载引起的卡片偏移。
+
+### 5. 优化改进与体验打磨 (Improvements & Enhancements)
+- 全部 7 节精算讲义与整本 `index.html` 均已验证零 `katex-error`、零 `legacy` 绿底公式框。
+- 实测默认桌面布局下 iframe 宽度 `1098px`，右侧眉批纸直接展开且对齐误差 `-4px`。
+
+### 6. 验证结果与可复现方法 (Verification & Reproduction)
+- 执行命令：
+  ```powershell
+  Set-Location "e:\workspace\actuarial-study-console"
+  npx tsc --noEmit; npx tsx tests/verifyData.ts; npx tsx tests/verifyPracticeUI.tsx; npx tsx verify_suite.mjs; npm run build
+  python "C:\Users\86166\.gemini\antigravity\brain\0ce36a4f-2c51-453d-a433-a55f753bd4aa\scratch\verify_all3_annotations.py"
+  ```
+- 实测结果：`verify_suite.mjs` `98 PASSED, 0 FAILED`；`vite build` 完成（`index-YSLBQgVT.js`、`HandbookCanvas-Cf7z0rUc.js`）；Chrome E2E 实测 `iframeW=1098px`、细框批注零位移 `dx=0.0px, dy=0.0px`、眉批对齐 `deltaY=-4px`、`drawer: ['§1.1 利息的度量1']`、刷新恢复 `划词 (1)`、`SEVERE logs: []`、移动端 `375×812` 零溢出（外 `[375, 375]`、内 `[331, 331]`）。

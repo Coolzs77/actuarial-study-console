@@ -1,6 +1,6 @@
 # 《保险精算学》期末复习控制台与分章矢量讲义
 
-![Version](https://img.shields.io/badge/version-1.6.0-2563eb)
+![Version](https://img.shields.io/badge/version-1.7.0-2563eb)
 ![Updated](https://img.shields.io/badge/updated-2026--12--30-059669)
 ![Stack](https://img.shields.io/badge/React_18-Vite_6_%2B_TypeScript_%2B_KaTeX-0f766e)
 ![License](https://img.shields.io/badge/license-Private_Study-64748b)
@@ -119,6 +119,7 @@ npm run deploy
 
 | 版本 | 日期 | 变更摘要 |
 | :--- | :--- | :--- |
+| `v1.7.0` | 2026-12-30 | **讲义上线划词批注系统（2. 右侧眉批纸 + 柔彩 Mildliner 亮/暗双态 5 色）**：支持跨行内 KaTeX 公式等高划词、纯 SVG 图标暖纸工具条（荧光笔/实下划线/双下划线/波浪线/圆角细框/眉批/复制）、零位移标记（`text-decoration` / `box-shadow` / 零宽角标）、无边框单一纸面输入框（`Ctrl+↵` 保存 / `Esc` 取消）、宽屏右侧章节化眉批纸（`>=1020px`，无眉批时自动隐藏保持原居中排版；窄屏折叠为角标）、按章节分组抽屉与 Markdown 导出；控制台工具栏新增「划词」按钮并与手写批注层互斥共存，`localStorage` 按课程与章节隔离持久化。 |
 | `v1.6.0` | 2026-12-30 | **去重合并手账纸张为 9 套全局纸张质感，并打通顶部「正文字号」实时控制讲义字体大小**：将 `hobonichi-grid`（18px 暖灰微格）与 `warm-lined`（32px 暖棕横线）去重并入 `PAPER_THEMES`（`minimal`/`mildliner` 白纸归入 `default` 极简白纸），同步覆盖主控制台与 7 节/整本讲义（亮暗双色）；打通 `App.tsx → HandbookCanvas → handbook-themes.js` 字号联动（覆盖内联 `10.6pt`/`22pt`/`9.6pt` 固定字号，`14–24px` 映射 `12.2–22.2px`）。 |
 | `v1.5.1` | 2026-12-30 | **彻底解绑讲义 5 套配色风格与顶部 7 套纸张质感 / 7 套阅读字体**：移除 `handbook-themes.css` 对 `--hb-bg` / `--hb-page` / `--hb-paper-pattern` / `--hb-font` / `font-family` 的覆盖，让 7 纸张 × 7 字体 × 5 配色装饰自由组合；在 `verify_suite.mjs` 新增防耦合断言并通过 Chrome 实测。 |
 | `v1.5.0` | 2026-12-30 | 全本讲义上线 **5 套可切换主题**（工具栏新增「主题」下拉按钮 + 独立新窗口悬浮钮，默认 `ほぼ日方格`）：完整还原 `hobonichi`（18px 暖米方格 + 砖红点缀 + 暖粉边注）与 `washi`（32px 横线纸 + 顶部条纹胶带 + 贴胶黄便利贴），升级 `minimal` 为严格红/绿/蓝三色学术风，并保留 `mildliner`（5色）与 `classic10`（10色 + 原版 7 纸张联动）；同步适配暗色模式、动态图例与打印洁白模式，保持两级紧贴细框公式与 375px 零溢出。 |

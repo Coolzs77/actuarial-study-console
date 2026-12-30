@@ -57,6 +57,8 @@ async function runTests() {
     'public/handbook/handbook-section.css',
     'public/handbook/handbook-themes.css',
     'public/handbook/handbook-themes.js',
+    'public/handbook/handbook-annotations.css',
+    'public/handbook/handbook-annotations.js',
     'src/data/handbookThemes.ts',
     'public/handbook/sections/ch1.html',
     'public/handbook/sections/ch2.html',
@@ -93,6 +95,33 @@ async function runTests() {
     `public/handbook/sections contains exactly the 7 expected HTML files (got ${sectionFiles.length}: ${sectionFiles.join(', ')})`
   );
 
+  const annoCss = fs.readFileSync(path.join(ROOT_DIR, 'public/handbook/handbook-annotations.css'), 'utf-8');
+  assert(
+    !annoCss.includes('transition: all') &&
+      !annoCss.includes('transition:all') &&
+      !annoCss.includes('ease-in;') &&
+      !annoCss.includes('ease-in ') &&
+      !annoCss.includes('scale(0)') &&
+      annoCss.includes('cubic-bezier(0.23, 1, 0.32, 1)') &&
+      annoCss.includes('cubic-bezier(0.32, 0.72, 0, 1)') &&
+      annoCss.includes('@media (hover: hover) and (pointer: fine)') &&
+      annoCss.includes('@media (prefers-reduced-motion: reduce)') &&
+      annoCss.includes('html[data-dark="true"]') &&
+      annoCss.includes('html.dark'),
+    'handbook-annotations.css passes /animate audit and supports both data-dark and .dark'
+  );
+  const annoJs = fs.readFileSync(path.join(ROOT_DIR, 'public/handbook/handbook-annotations.js'), 'utf-8');
+  const idxHtmlAnno = fs.readFileSync(path.join(ROOT_DIR, 'public/handbook/index.html'), 'utf-8');
+  assert(
+    annoJs.includes("COURSE_ID = 'actuarial'") &&
+      annoJs.includes("hb_text_anno_v1:") &&
+      annoJs.includes('HANDBOOK_ANNO_STATE') &&
+      annoJs.includes('HANDBOOK_ANNO_DRAWER_TOGGLE') &&
+      idxHtmlAnno.includes('handbook-annotations.css') &&
+      idxHtmlAnno.includes('handbook-annotations.js'),
+    'handbook-annotations.js scopes storage key to actuarial and index.html wires annotation assets'
+  );
+
   const cdnPattern = /cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|fonts\.googleapis\.com/i;
   const forbiddenScopePattern = /\bMATLAB\b|上机实验|实验指导|实验报告|实验[一二三四五六七八九十\d]|第[789]\s*章|第10\s*章|第[七八九十]\s*章/i;
 
@@ -123,6 +152,8 @@ async function runTests() {
     if (!html.includes('data-hb-theme="hobonichi"')) sectionErrors.push(`${f}: missing data-hb-theme`);
     if (!html.includes('handbook-themes.css')) sectionErrors.push(`${f}: missing handbook-themes.css`);
     if (!html.includes('handbook-themes.js')) sectionErrors.push(`${f}: missing handbook-themes.js`);
+    if (!html.includes('handbook-annotations.css')) sectionErrors.push(`${f}: missing handbook-annotations.css`);
+    if (!html.includes('handbook-annotations.js')) sectionErrors.push(`${f}: missing handbook-annotations.js`);
     if (cdnPattern.test(html)) sectionErrors.push(`${f}: external CDN dependency found`);
     if (expectedPages[f] && !html.includes(expectedPages[f])) sectionErrors.push(`${f}: missing page number "${expectedPages[f]}"`);
     if (forbiddenScopePattern.test(html)) sectionErrors.push(`${f}: contains forbidden MATLAB/experiment/Ch7-10 content`);
