@@ -522,3 +522,70 @@ npm run build
 - `build_handbook.mjs`：PASS（7 节 + `index.html` 2,932,793 bytes，1,500 条公式，0 error）
 - `tsc --noEmit` / `verifyData.ts` / `verify_suite.mjs` / `npm run build`：全部 PASS（exit 0，`vite build` 5.28s）
 - 真实无头 Chrome 双视口 E2E（桌面 `1440×900` + CDP 真手机 `375×812`）：全 7 节 `katexErr=0`、`canvases=0`、`legacy=0`；手机端 `ch4`/`ch5`/`ch6` 均为 `scrollW=375 === innerW=375`；两端控制台 SEVERE 报错均为 `[]`；已人工阅图确认 `ch4-sec4_3-zerobase.png`、`ch4-sec4_3-table-fixed.png`、`ch3-sec3_1-zerobase.png`、`mobile-ch4-table-fixed.png`。
+
+
+---
+
+## 第 6 轮 [2026-12-30 12:48]：全本讲义公式升级为两级紧贴细框排版（方案 1，v1.4.1）
+
+### 1. 本轮需求与目标 (User Intent & Goal)
+- 用户在《计量经济学》讲义启用“方案 1（紧贴细框，两级公式区分）”后明确要求：“保险精算学和宏观经济学也是加框”。
+- 目标：将《保险精算学》7 个分章讲义与 `index.html` 中的绿底 `.formula-card` 全部移除，普通推导与例题公式保持素颜居中（`.eq-plain`），仅对核心必背公式套上紧贴 `1px solid` 细框（`.eq-key`），同时保证两套既有 KaTeX 压缩 CSS（外链 `0.19.1` 与内联 `0.16.47`）以及全部预渲染公式节点零变化，完成静态门禁、双视口浏览器核验与部署上线。
+
+### 2. 核心技术实现与代码改动 (Implementation & Changes)
+- 新增幂等升级脚本 [upgrade_formula_tier.py](file:///e:/workspace/actuarial-study-console/scripts/upgrade_formula_tier.py)：采用纯文本/正则替换策略定位 `<div class="(?:formula-card|eq-plain|eq-key)">`，避免 HTML 解析器重排 KaTeX span 或转义 `<script>` 内容。
+- 更新外部样式 [handbook-section.css](file:///e:/workspace/actuarial-study-console/public/handbook/handbook-section.css) 及全部 7 个分章与 [index.html](file:///e:/workspace/actuarial-study-console/public/handbook/index.html) 的内联 `<style>`：
+  - 新增 `--hb-key-line`（浅色 `#475569` / 暗色 `#64748b`）；
+  - 移除 `#dcfce7`、`#f2fbf5`、`#15803d`、`#143222`、`#22c55e`、`rgba(21, 128, 61, 0.14)` 与 `.formula-card` 规则（行内高亮 `.hl-bg-green` 保留不动）；
+  - 定义 `.hl-eq-box-chip`、`.eq-plain` 与 `.eq-key`（桌面 `width: fit-content; padding: 10px 22px;`，移动端 `<=720px` 为 `width: 100%; padding: 10px 12px;`）；
+  - 44 个编号公式分布：`ch1` 3/6、`ch2` 5/7、`ch3` 2/4、`ch4` 4/8、`ch5` 5/9、`ch6` 4/9、`formula-sheet` 1/1，合计 **`24 eq-key + 20 eq-plain`**（叠加既有 47 个推导/例题素颜公式，共 91 个展示公式中 `26.4%` 加框）。
+- 更新门禁脚本 [verify_suite.mjs](file:///e:/workspace/actuarial-study-console/verify_suite.mjs)：禁用 `#f2fbf5`、`#15803d`、`rgba(21, 128, 61` 与 `class="formula-card"`，强制断言全 7 节及 `index.html` 均为 `24 eq-key / 20 eq-plain`。
+- 更新版本 [package.json](file:///e:/workspace/actuarial-study-console/package.json)（`1.0.0` → `1.4.1`，与 README 版本对齐）与 [README.md](file:///e:/workspace/actuarial-study-console/README.md)。
+
+### 3. 遇到问题、根因分析与解决方案 (Issues, RCA & Fixes)
+- **问题现象**：早期检查发现 `index.html` 中“柔绿底 核心公式结论”图例出现 8 次（封面 1 处 + 7 个分章各 1 处），且外链 CSS 与各 HTML 内联 `<style>` 同时存在 KaTeX `0.19.1` 与 `0.16.47` 两套压缩规则。
+- **根本原因 (RCA)**：脚本若仅替换 `.hl-legend-item` 外壳会漏掉封面处的 `<div>` 图例，若误覆盖 KaTeX 压缩行则会导致字体指标失真。
+- **具体解法**：针对图例内层 `<span class="hl-bg-green">柔绿底</span> 核心公式结论` 做精确替换（命中全部 8 处）；对 CSS 首行/压缩行建立断言校验，确保修改前后逐字一致。此外，Windows 下 Chrome `--window-size=375,812` 会被系统夹紧到 `512px`，因此验证脚本改用 CDP `Emulation.setDeviceMetricsOverride` 实测真实 `375×812` 视口。
+
+### 4. 架构与机制演进图 (Architectural Evolution Diagram)
+
+```mermaid
+flowchart LR
+    Old["旧版绿底公式卡<br/>.formula-card (#f2fbf5 / #dcfce7)"] --> Script["upgrade_formula_tier.py<br/>正则无损替换 (幂等)"]
+    Script --> Key["核心必背公式 .eq-key (24)<br/>width: fit-content · 1px solid var(--hb-key-line)"]
+    Script --> Plain["常规/推导公式 .eq-plain (20)<br/>透明底 · 无边框居中"]
+    Script --> Keep["保留项<br/>KaTeX 0.19.1 / 0.16.47 压缩行<br/>1,500 个公式节点 · .hl-bg-green 行内高亮"]
+```
+
+**机制解析**：脚本绕开 DOM 重序列化，直接对 `<div class="(?:formula-card|eq-plain|eq-key)">` 与图例文本做精确替换，保证两级公式样式切换的同时 100% 保留原有 KaTeX 节点、锚点 ID 与 SVG 手写批注逻辑。
+
+```mermaid
+flowchart TD
+    CSS["--hb-key-line 变量"] --> Light["浅色模式: #475569"]
+    CSS --> Dark["暗色模式: #64748b"]
+    Light --> Desk["桌面 1440px: fit-content 居中紧贴公式与编号"]
+    Dark --> Desk
+    Light --> Mob["移动 <=720px: width 100% + .eq-main 横滑"]
+    Mob --> Zero["页面 scrollWidth = 375 (零溢出)"]
+```
+
+**机制解析**：通过 CSS 自定义属性联动浅/暗主题边框对比度；桌面端由 `fit-content` 紧密贴合精算公式与右端编号，小屏端自动铺满容器宽度并将溢出限制在 `.eq-main` 内部，避免整页横向抖动。
+
+### 5. 优化改进与体验打磨 (Improvements & Enhancements)
+- 清除全部 44 处大面积绿底公式背景，仅保留约四分之一的必背公式做细框突出，视觉层次更接近纸质教材。
+- 实测刷新 [handbook_ch4_style1_1440.png](file:///e:/workspace/actuarial-study-console/docs/images/handbook_ch4_style1_1440.png)、[handbook_ch4_style1_dark_1440.png](file:///e:/workspace/actuarial-study-console/docs/images/handbook_ch4_style1_dark_1440.png) 与 [handbook_mobile_375.png](file:///e:/workspace/actuarial-study-console/docs/images/handbook_mobile_375.png)，浅/暗模式与手机端排版均清晰完整。
+
+### 6. 验证结果与可复现方法 (Verification & Reproduction)
+```powershell
+python 'e:\workspace\actuarial-study-console\scripts\upgrade_formula_tier.py'
+Set-Location 'e:\workspace\actuarial-study-console'
+npx tsc --noEmit
+.\node_modules\.bin\tsx.cmd tests/verifyData.ts
+.\node_modules\.bin\tsx.cmd tests/verifyHomeworkHierarchy.ts
+.\node_modules\.bin\tsx.cmd tests/verifyPracticeUI.tsx
+.\node_modules\.bin\tsx.cmd verify_suite.mjs
+npm run build
+```
+- `upgrade_formula_tier.py` 连续运行两次结果完全一致：`24 .eq-key + 20 .eq-plain`（`index.html` 同为 `24 / 20`），`.katex`（1,500）与 `.katex-display`（91）零变动。
+- `tsc --noEmit` PASS；`verifyData`: `89 passed, 0 failed`；`verifyHomeworkHierarchy`: `10 PASSED, 0 FAILED`；`verifyPracticeUI`: `93 PASSED, 0 FAILED`；`verify_suite.mjs`: `88 PASSED, 0 FAILED`；`vite build` `16.02s`。
+- 无头 Chrome 双端 QA：桌面 `ch1`/`ch2`/`ch4`/`ch5`/`ch6`/`formula-sheet`/`index.html` 全部 `greenCards=0`、`katexErr=0`、`plainBad=0`、`keyBad=0`；暗色 `ch4` 边框色实测 `1px solid rgb(100, 116, 139)`；SVG 批注刷新持久化 `paths_after_reload=1`；真 CDP `375×812` 移动端 `ch1`/`ch4`/`ch5` 均为 `scrollW=375 === innerW=375`；零 `SEVERE` 控制台报错。

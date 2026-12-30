@@ -95,6 +95,7 @@ async function runTests() {
 
   const oldBoxPattern = /class="(?:story-box|math-prep|proof-box|example-box|pitfall-box)"/;
   const ch4CommutationPattern = /换算函数|\b[DCMRNS]_\{?x|\b[DCMRNS]x\b/;
+  const forbiddenFormulaStyle = /#f2fbf5|#15803d|rgba\(\s*21\s*,\s*128\s*,\s*61|class="formula-card"/i;
   const tenHlClasses = [
     'hl-bg-yellow', 'hl-bg-blue', 'hl-bg-red', 'hl-bg-green', 'hl-bg-purple',
     'hl-fg-blue', 'hl-fg-teal', 'hl-fg-green', 'hl-fg-orange', 'hl-fg-magenta',
@@ -102,10 +103,15 @@ async function runTests() {
 
   const sectionErrors = [];
   const seenHlAcrossAll = new Set();
+  let totalEqKey = 0;
+  let totalEqPlain = 0;
   for (const f of sectionFiles) {
     const html = fs.readFileSync(path.join(sectionsDir, f), 'utf-8');
     if (html.includes('<span class="katex-error"')) sectionErrors.push(`${f}: katex-error`);
     if (oldBoxPattern.test(html)) sectionErrors.push(`${f}: contains legacy box class`);
+    if (forbiddenFormulaStyle.test(html)) sectionErrors.push(`${f}: contains legacy green formula-card style`);
+    totalEqKey += (html.match(/class="eq-key"/g) || []).length;
+    totalEqPlain += (html.match(/class="eq-plain"/g) || []).length;
     if (html.includes('QuestionNoteModal')) sectionErrors.push(`${f}: QuestionNoteModal`);
     if (/<canvas|createElement\(['"]canvas['"]\)/.test(html)) sectionErrors.push(`${f}: contains <canvas>`);
     if (/\.style\.height\s*=.*scrollHeight|canvas\.style\.height/.test(html)) sectionErrors.push(`${f}: locks inline height`);
@@ -126,11 +132,25 @@ async function runTests() {
   }
   assert(
     sectionErrors.length === 0,
-    `All 7 handbook sections pass v1.3.0 Style 1 audit (SVG stylus, 0 <canvas>, 0 katex-error, 0 legacy boxes, 0 Ch4 commutation, examples-section, 0 dup IDs, 0 CDN, 1/7..7/7) (${sectionErrors.join('; ')})`
+    `All 7 handbook sections pass v1.4.1 Style 1 audit (SVG stylus, 0 <canvas>, 0 katex-error, 0 legacy boxes, 0 green formula-card, 0 Ch4 commutation, examples-section, 0 dup IDs, 0 CDN, 1/7..7/7) (${sectionErrors.join('; ')})`
+  );
+  assert(
+    totalEqKey === 24 && totalEqPlain === 20,
+    `All 7 handbook sections use exact two-tier formula split (expected 24 eq-key / 20 eq-plain, got ${totalEqKey} / ${totalEqPlain})`
   );
   assert(
     tenHlClasses.every((c) => seenHlAcrossAll.has(c)),
     `All 10 semantic highlight classes (hl-bg-* & hl-fg-*) are rendered across handbook sections (found ${seenHlAcrossAll.size}/10)`
+  );
+
+  const hbCss = fs.readFileSync(path.join(ROOT_DIR, 'public/handbook/handbook-section.css'), 'utf-8');
+  assert(
+    !forbiddenFormulaStyle.test(hbCss) &&
+      hbCss.includes('--hb-key-line') &&
+      hbCss.includes('.eq-key') &&
+      hbCss.includes('.eq-plain') &&
+      hbCss.includes('katex-base'),
+    'handbook-section.css preserves KaTeX 0.19.1, defines --hb-key-line/.eq-key/.eq-plain, and removes green formula-card styles'
   );
 
   const indexHandbookPath = path.join(ROOT_DIR, 'public/handbook/index.html');
@@ -138,14 +158,19 @@ async function runTests() {
     const indexHb = fs.readFileSync(indexHandbookPath, 'utf-8');
     const idxIds = [...indexHb.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
     const idxDups = [...new Set(idxIds.filter((id, idx) => idxIds.indexOf(id) !== idx))];
+    const idxEqKey = (indexHb.match(/class="eq-key"/g) || []).length;
+    const idxEqPlain = (indexHb.match(/class="eq-plain"/g) || []).length;
     assert(
       !indexHb.includes('<span class="katex-error"') &&
         !oldBoxPattern.test(indexHb) &&
+        !forbiddenFormulaStyle.test(indexHb) &&
+        idxEqKey === 24 &&
+        idxEqPlain === 20 &&
         !/<canvas|createElement\(['"]canvas['"]\)/.test(indexHb) &&
         !cdnPattern.test(indexHb) &&
         !forbiddenScopePattern.test(indexHb) &&
         idxDups.length === 0,
-      `public/handbook/index.html passes v1.3.0 audit (0 katex-error, 0 legacy boxes, 0 <canvas>, 0 CDN, 0 dup IDs [${idxDups.join(',')}], 0 out-of-scope)`
+      `public/handbook/index.html passes v1.4.1 audit (24 eq-key / 20 eq-plain, 0 green formula-card, 0 katex-error, 0 legacy boxes, 0 <canvas>, 0 CDN, 0 dup IDs [${idxDups.join(',')}], 0 out-of-scope)`
     );
   }
 
